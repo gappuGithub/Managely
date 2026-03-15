@@ -1,42 +1,269 @@
-# Manager Assistant
+# Managely — Engineering Manager Task & Diary Assistant
 
-Engineering manager task tracker and diary tool. Accessed via SSH tunnel to `viagniho-ld1.linkedin.biz`.
+> A lightweight task delegation tracker and diary tool built for engineering managers. Runs as a persistent server on your rdev machine and is accessible to your team through Claude Code via the `/pax` slash command.
 
-## Running locally (dev)
+<!-- GIF placeholder: replace with actual screen recording -->
+<!-- ![Managely UI](public/demo.gif) -->
+
+---
+
+## What is this?
+
+Managely is a personal productivity tool for engineering managers to track team tasks, OKRs, and daily diary notes — all in one place. It runs as an Express server backed by SQLite on your remote workstation, and exposes a clean browser UI alongside a REST API.
+
+The real power comes from `/pax` — a Claude Code slash command that lets you and your team query and update the task board using natural language, directly from your terminal.
+
+---
+
+## Features
+
+### Board
+A filterable task table showing all OKRs and Requests with health indicators (overdue, blocked, on track, done). Supports sorting, filtering by assignee/priority/status, and keyword search. Click any row to open a full task detail panel with history and weekly summaries.
+
+### Gantt
+A scrollable timeline view of all tasks with `start_date` and `due_date` set. Supports week/month/quarter zoom levels, today-line indicator, swimlanes by area, and sticky headers.
+
+### Tracker
+A per-engineer view showing each team member's active workload at a glance — useful for capacity planning and weekly 1:1s.
+
+### Diary
+A sticky-note style daily diary backed by a manuscript-paper background. Notes are pinned to dates and support priorities (`low`, `medium`, `urgent`), optional reminders, due dates, and a done toggle. Undone past notes are automatically rolled forward to today on each visit.
+
+### `/pax` — Claude Code slash command
+An AI assistant embedded in Claude Code that talks to the Managely API. Ask it anything about your tasks in plain English — it resolves task names with fuzzy matching, can create or update tasks, post weekly summaries, and pull in Jira and Slack context when a task has `jira_link` or `slack_channel` set.
+
+---
+
+## Using `/pax`
+
+### Prerequisites
+
+- You have access to LinkedIn's internal network or rdev via SSH.
+- Claude Code (`claude`) is installed.
+- The Managely server is running on `viagniho-ld1` (see [Development](#development) to run your own instance).
+
+### Step 1 — Install the `/pax` skill (one-time, per machine)
 
 ```bash
-npm install
-npm run dev   # starts with nodemon on port 3000
-# open http://localhost:3000
+bash <(curl -fsSL https://raw.github.linkedin.com/viagniho_LinkedIn/Managely/main/setup-pax.sh)
 ```
 
-## Deploying to the remote workstation
+This downloads `.claude/commands/pax.md` into your home directory (`~/.claude/commands/pax.md`). You only need to do this once per machine.
 
-**One-time setup on `viagniho-ld1`:**
+### Step 2 — Start the SSH tunnel (every session)
+
+Open a terminal and keep this running in the background:
+
+```bash
+ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N
+```
+
+This tunnels `localhost:3737` on your machine to port `3737` on `viagniho-ld1` where the server lives. Keep this terminal open for as long as you need `/pax` or the browser UI.
+
+> If you close the tunnel, `/pax` will tell you:
+> **"Cannot reach the server. Make sure your SSH tunnel is running."**
+
+### Step 3 — Use `/pax` from Claude Code
+
+Open Claude Code from any directory:
+
+```bash
+claude
+```
+
+Then invoke `/pax` with a natural-language query:
+
+```
+/pax what is zhju working on?
+/pax list all blocked tasks
+/pax what's the latest update on the admin filter task?
+/pax create a P1 request: "Infra dashboard access" assigned to nwouters
+/pax mark OKR-007 as Blocked
+/pax post weekly update for the OH migration: "Code complete, pending rollout approval"
+/pax what do I have in my diary for today?
+/pax add a diary note: "Sync with PM about Q3 roadmap" for tomorrow, urgent
+```
+
+### Browser UI
+
+With the SSH tunnel running, the full web UI is also available at:
+
+```
+http://localhost:3737
+```
+
+---
+
+## `/pax` Command Reference
+
+`/pax` understands natural language — you don't need to memorize syntax. The examples below show common patterns.
+
+### Task Queries
+
+| What you want | Example |
+|---|---|
+| See what someone is working on | `/pax what is yifang working on?` |
+| List tasks by status | `/pax list all blocked tasks` |
+| Latest update on a task | `/pax what's the latest on the OpenHouse migration?` |
+| Full update history | `/pax show all updates for OKR-012` |
+| Find tasks by area | `/pax show all Platform tasks` |
+
+> `/pax` always calls `GET /api/tasks` first to resolve task names via fuzzy matching before taking any action. "OH migration", "OpenHouse effort", and "the migration task" can all resolve to the same task.
+
+### Creating Tasks
+
+```
+/pax create a request: "Dashboard performance investigation" assigned to vbhatt, P0
+/pax create an OKR: "Q3 Reliability" for zhju, due 2025-09-30
+```
+
+Defaults when not specified: `requestor=viagniho`, `priority=P1`, `status=Not Started`, `task_type=Request`.
+
+### Updating Tasks
+
+```
+/pax mark the filter task as Blocked
+/pax update OKR-007 ETA to 2025-06-15
+/pax reassign the API design task to alma
+/pax change priority of REQ-003 to P0
+```
+
+### Weekly Summaries
+
+```
+/pax post weekly update for the OH migration: "Completed code review, pending staging deploy"
+/pax post weekly for OKR-005 with status On Track: "On schedule, 80% done"
+```
+
+Weekly summaries snap to the nearest Thursday. Posting a summary with a `status` field also updates the task's status.
+
+### Audit Log Updates
+
+```
+/pax add an update to REQ-012: "Sync'd with PM, scope locked"
+```
+
+### Diary
+
+```
+/pax what notes do I have for today?
+/pax add a diary note: "Prep for sprint review" for 2025-05-14, urgent
+/pax mark today's "Prep for sprint review" note as done
+```
+
+### Task Field Reference
+
+| Field | Values / Notes |
+|---|---|
+| `id` | Auto-assigned: `OKR-001` for OKRs, `REQ-001` for Requests |
+| `task_type` | `OKR` or `Request` (default: `Request`) |
+| `status` | See status list below |
+| `priority` | `P0`, `P1`, `P2` |
+| `area` | Free text (e.g. `"Infra"`, `"Platform"`) |
+| `start_date` / `eta` / `due_date` | `YYYY-MM-DD`. `due_date` = stakeholder deadline; `eta` = engineer estimate |
+| `assignees` | Array of `{ ldap }` objects — first entry is primary |
+| `jira_link` | If set, `/pax` will pull live Jira status when summarizing |
+| `slack_channel` | If set, `/pax` will pull recent Slack activity when summarizing |
+
+**OKR statuses:** `Not Started`, `On Track`, `Started Slight Delay`, `Started Significant Delay`, `Blocked`, `Delayed`, `Ramping`, `Code Complete`, `Team Ramped`, `Company Ramped`, `100% Ramped`, `Deprioritized`, `Unfunded`
+
+**Request statuses:** `Not Started`, `On Track`, `Started Slight Delay`, `Started Significant Delay`, `Blocked`, `Delayed`, `Deprioritized`, `Unfunded`, `Done`
+
+> **Auto-behavior:** Removing all assignees from a task automatically sets its status to `Unfunded` (unless it's `Deprioritized`).
+
+### Diary Field Reference
+
+| Field | Values / Notes |
+|---|---|
+| `id` | Auto-assigned (`dn-xxx`) |
+| `diary_date` | `YYYY-MM-DD` |
+| `title` | Required |
+| `priority` | `low`, `medium` (default), `urgent` |
+| `description` | Optional longer body |
+| `reminder` | Optional ISO datetime |
+| `due_date` | Optional deadline |
+| `done` | `0` or `1` |
+
+---
+
+## Development
+
+### Directory Structure
+
+```
+Managely/
+├── server.js              — Express API + SQLite schema + Pengu AI chat loop
+├── package.json           — Node dependencies (Express, better-sqlite3, Anthropic SDK)
+├── setup-pax.sh           — One-liner for teammates to install the /pax skill
+├── seed.js                — Optional: seed the DB with sample tasks
+├── public/
+│   └── index.html         — Single-page UI: Board, Gantt, Tracker, Diary tabs
+├── db/
+│   └── tasks.db           — SQLite database (gitignored — lives on the server only)
+├── backup/                — Auto-saved JSON exports from GET /api/backup
+└── .claude/
+    └── commands/
+        ├── pax.md         — The /pax slash command skill (teammates install this)
+        └── ask.md         — /ask skill
+```
+
+### Running Locally for Development
+
+Clone the repo and install dependencies:
+
+```bash
+git clone https://github.com/viagniho_LinkedIn/Managely.git
+cd Managely
+npm install
+```
+
+Start the dev server (auto-restarts on file changes):
+
+```bash
+npm run dev
+# → http://localhost:3000
+```
+
+Or start without nodemon:
+
+```bash
+npm start
+```
+
+The server auto-creates `db/tasks.db` and `backup/` on first run. The SQLite schema is applied idempotently in `server.js` — no separate migration step needed.
+
+### Deploying / Running on rdev (`viagniho-ld1`)
+
+**One-time setup:**
+
 ```bash
 git clone https://github.com/viagniho_LinkedIn/Managely.git ~/Managely
 cd ~/Managely && npm install
 mkdir -p ~/Managely/db
 ```
 
-**Start the server:**
+**Start the server in a persistent tmux session:**
+
 ```bash
 tmux new-session -d -s managely \
   'PORT=3737 DB_PATH=/home/viagniho/Managely/db/tasks.db node server.js'
 ```
 
+**Verify it's running:**
+
+```bash
+tmux ls
+curl -s http://localhost:3737/api/tasks | head -c 200
+```
+
 **Stop the server:**
+
 ```bash
 tmux kill-session -t managely
 ```
 
-**Check if running:**
-```bash
-tmux ls
-curl -s http://localhost:3737/api/tasks | head -c 100
-```
+**Deploy an update:**
 
-**Update after pushing changes:**
 ```bash
 cd ~/Managely && git pull
 tmux kill-session -t managely
@@ -44,43 +271,100 @@ tmux new-session -d -s managely \
   'PORT=3737 DB_PATH=/home/viagniho/Managely/db/tasks.db node server.js'
 ```
 
-## Teammate onboarding — get /pax in Claude Code
+### Environment Variables
 
-**Step 1:** Install the `/pax` skill (run once):
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Port the server listens on |
+| `DB_PATH` | `./db/tasks.db` | Path to the SQLite database file |
+| `BACKUP_PATH` | `./backup` | Directory for JSON backup exports |
+| `ANTHROPIC_API_KEY` | — | Required for the Pengu AI chat feature |
+| `CLAUDE_MODEL` | `claude-sonnet-4-6` | Claude model used by Pengu |
+
+### API Reference
+
+All endpoints are JSON. Base URL when using the SSH tunnel: `http://localhost:3737`.
+
+#### Tasks
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/tasks` | List all tasks with assignees, updates, and weekly summaries |
+| `GET` | `/api/tasks/:id` | Get a single task with full audit history |
+| `POST` | `/api/tasks` | Create a task. Required: `title`, `requestor` |
+| `PUT` | `/api/tasks/:id` | Update any task fields |
+| `DELETE` | `/api/tasks/:id` | Delete a task (cascades to assignees, updates, summaries) |
+| `PUT` | `/api/tasks/:id/assignees/:ldap` | Patch `start_date`/`end_date` for a single assignee |
+| `POST` | `/api/tasks/:id/updates` | Append an audit log entry. Required: `note` |
+| `PUT` | `/api/tasks/:id/weekly-summary` | Upsert a weekly summary. Required: `week_start`, `note`. The `week_start` date is snapped forward to the nearest Thursday. |
+
+**Nuances:**
+- `GET /api/tasks` returns every task in one call with denormalized `updates[]` and `weekly_summaries[]` — use this for list/filter operations to avoid N+1 requests.
+- `GET /api/tasks/:id` returns the same shape but is the right call when you need the full update history for a single task.
+- `PUT /api/tasks/:id/weekly-summary` with a `status` field will also update the task's top-level status automatically.
+- Removing all assignees via `PUT /api/tasks/:id` (passing `assignees: []`) automatically sets the task status to `Unfunded`, unless the current status is `Deprioritized`.
+- `task_type` determines the ID prefix: `OKR` → `OKR-xxx`, `Request` → `REQ-xxx`. Once created, the ID prefix does not change even if `task_type` is updated.
+
+#### Diary
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/diary?date=YYYY-MM-DD` | Get all diary notes for a specific date |
+| `POST` | `/api/diary` | Create a diary note. Required: `title`, `diary_date` |
+| `PUT` | `/api/diary/:id` | Update a diary note (any field) |
+| `DELETE` | `/api/diary/:id` | Delete a diary note |
+| `POST` | `/api/diary/move-pending` | Move undone notes from `from_date` to `to_date` |
+| `POST` | `/api/diary/auto-move-past` | Move all undone notes from any past date to `to_date` |
+
+**Nuances:**
+- `auto-move-past` is called automatically by the browser UI on every Diary tab load — undone notes from previous days are rolled forward to today without user action.
+- `priority` values are strictly `low`, `medium`, or `urgent` — invalid values silently fall back to `medium`.
+
+#### Utility
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/team` | List all known team members with ldap and display name |
+| `GET` | `/api/backup` | Download a full JSON export of all tasks and updates. Also saves a dated copy to `backup/` |
+
+#### Pengu AI Chat
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/pengu/chat` | Send a message to the Pengu AI assistant. Body: `{ message, history[] }`. Returns `{ reply, actions[], mutated }` |
+
+**Nuances:**
+- Requires `ANTHROPIC_API_KEY` to be set on the server.
+- Runs a multi-turn agentic loop (up to 10 turns) using Claude tool use — Pengu calls internal tools (`list_tasks`, `get_task`, `create_task`, `update_task`, `post_weekly_update`, `add_update`) to fulfill requests.
+- `mutated: true` in the response indicates that at least one write tool succeeded — the UI uses this to trigger a data refresh.
+- The `history` array passes prior conversation turns so Pengu maintains context across messages.
+
+### Team LDAP Reference
+
+| ldap | Name |
+|---|---|
+| `zhju` | Zicheng Ju |
+| `nwouters` | Nils Wouters |
+| `yifang` | Yiwei Fang |
+| `vbhatt` | Varun Bhatt |
+| `sibhargava` | Sid Bhargava |
+| `djung` | Dahin Jung |
+| `arawat` | Anurag Rawat |
+| `ronaraya` | Rohan Narayan |
+| `oahmad` | Osama Ahmad |
+| `alma` | Alexander Ma |
+| `viagniho` | Vishal Agnihotri (manager — "me", "I", "my" in /pax) |
+
+To add a team member, update the `TEAM` and `TEAM_DISPLAY` constants in `server.js` and re-deploy. The `/pax` skill also has a copy of this table in `.claude/commands/pax.md` — keep both in sync.
+
+---
+
+## Backup & Recovery
+
+A full JSON backup can be exported at any time:
+
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/viagniho_LinkedIn/Managely/main/setup-pax.sh)
+curl -s http://localhost:3737/api/backup -o backup.json
 ```
 
-**Step 2:** Before each session, start the SSH tunnel in a terminal and keep it open:
-```bash
-ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N
-```
-
-**Step 3:** Use `/pax` from any directory:
-```
-claude
-/pax what is zhju working on?
-/pax list all blocked tasks
-/pax add weekly update for the OH migration task
-```
-
-The tunnel proxies `localhost:3737` → `viagniho-ld1:3737`. Keep it running while using `/pax` or the browser UI at `http://localhost:3737`.
-
-## Project structure
-
-```
-Managely/
-├── server.js                 — Express API server + SQLite DB + Pengu AI chat
-├── package.json              — Node dependencies
-├── .gitignore
-├── setup-pax.sh              — Teammate one-liner install for /pax
-├── README.md
-├── public/                   — Web UI (served by server.js)
-│   └── index.html            — Board, Gantt, Tracker, Diary views
-├── db/                       — SQLite database (gitignored, lives on server)
-│   └── tasks.db
-└── .claude/
-    └── commands/
-        ├── pax.md            — /pax skill (teammates install via setup-pax.sh)
-        └── ask.md            — /ask skill
-```
+Or via the browser UI using the Export button in the top-right. Backups are also auto-saved to the `backup/` directory on the server on every export.
