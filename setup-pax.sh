@@ -4,12 +4,12 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC="$SCRIPT_DIR/.claude/commands/pax.md"
 DEST="$HOME/.claude/commands/pax.md"
-mkdir -p "$(dirname "$DEST")"
 
-curl -fsSL \
-  "https://raw.githubusercontent.com/viagniho_LinkedIn/Managely/main/.claude/commands/pax.md" \
-  -o "$DEST"
+mkdir -p "$(dirname "$DEST")"
+cp "$SRC" "$DEST"
 
 echo ""
 echo "Done! /pax is ready."

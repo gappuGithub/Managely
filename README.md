@@ -82,11 +82,16 @@ An AI assistant embedded in Claude Code that talks to the Managely API. Ask it a
 
 ### Step 1 — Install the `/pax` skill (one-time, per machine)
 
+Clone the repo and run the setup script:
+
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/viagniho_LinkedIn/Managely/main/setup-pax.sh)
+git clone https://github.com/viagniho_LinkedIn/Managely.git ~/Managely
+bash ~/Managely/setup-pax.sh
 ```
 
-This downloads `.claude/commands/pax.md` into your home directory (`~/.claude/commands/pax.md`). You only need to do this once per machine.
+This copies `.claude/commands/pax.md` into `~/.claude/commands/pax.md`. You only need to do this once per machine.
+
+> **Fish shell users:** use `bash ~/Managely/setup-pax.sh` directly — fish does not support `bash <(curl ...)` process substitution syntax.
 
 ### Step 2 — Start the SSH tunnel (every session)
 
