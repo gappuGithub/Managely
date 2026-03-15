@@ -58,12 +58,51 @@ If unreachable → tell the user: **"Cannot reach the server. Make sure your SSH
 
 **"Update task status..."** → find ID via `GET /api/tasks`, then `PUT /api/tasks/:id`
 
-**"Add an update to..."** → `POST /api/tasks/:id/updates` with `{ "note": "..." }`
+**"Add an update to..." / posting progress on a task** →
+1. `POST /api/tasks/:id/updates` with `{ "note": "..." }`
+2. If `jira_link` is set on the task → also post a comment to Jira via `mcp__captain__add_jira_comment`
+3. After posting, apply Status Inference rules below
 
 **"Post weekly summary for..."** → `PUT /api/tasks/:id/weekly-summary`
 ```json
 { "week_start": "YYYY-MM-DD", "note": "..." }
 ```
+
+## Status Inference (on every update)
+
+After posting an update note, scan the language for status signals. Two modes:
+
+### Explicit — apply immediately, no confirmation needed
+The user directly instructs a status change. Examples:
+- "mark as Done", "mark complete", "it's done"
+- "code complete", "PR merged and done"
+- "mark as Blocked"
+- "ramped to 50%", "team ramped", "100% ramped"
+- "deprioritize this", "putting on hold"
+
+→ Apply the status change directly via `PUT /api/tasks/:id` and confirm in one line.
+
+### Implicit — infer and ask for confirmation
+The language implies a status change but doesn't explicitly request one:
+
+| Signal in update | Suggested status |
+|---|---|
+| "started", "picked up", "began", "in progress" | On Track |
+| "blocked by", "waiting on", "can't proceed", "dependency" | Blocked |
+| "delayed", "slipping", "pushed out", "behind schedule" | Delayed |
+| "slight delay", "minor delay", "small slip" | Started Slight Delay |
+| "significant delay", "major slip", "badly behind" | Started Significant Delay |
+| "code done", "implementation complete", "PR up", "PR merged" | Code Complete |
+| "starting ramp", "gradual rollout", "ramping" | Ramping |
+| "team is ramped", "team rollout complete" | Team Ramped |
+| "company ramped", "fully rolled out", "100%" | 100% Ramped |
+
+→ Ask once: *"Should I also update the status to **[status]**?"* — do not apply until confirmed.
+
+### Rules
+- Partial completion language ("X part is done", "first phase complete") → **no status inference** — just log the update.
+- Only one status suggestion per update — pick the strongest signal.
+- If no clear signal → do nothing, just confirm the update was posted.
 
 ## Diary Queries
 
@@ -171,6 +210,26 @@ When the user asks for an update or progress on a task, after fetching from the 
 2. **Slack** — if `slack_channel` is set, call `mcp__captain__search_slack` with the channel name. Summarize latest activity.
 
 Present API + Jira + Slack together in one concise summary. Skip any source that has no data.
+
+## Weekly Summary Format
+
+When the user asks to post weekly summaries (e.g. "post this week's summaries", "post weekly for [task]"):
+
+1. Fetch all `updates[]` for the task since the previous Thursday
+2. Summarize into **3–4 bullet points max** — fewer if the week was light, do not pad
+3. Format rules:
+   - Past tense, manager-readable — not raw engineer notes
+   - Focus on **what changed** and **current state**
+   - Call out blockers or risks explicitly if present
+   - Do not include every micro-update — synthesize
+4. Post via `PUT /api/tasks/:id/weekly-summary` with `{ "week_start": "YYYY-MM-DD", "note": "• ...\n• ..." }`
+
+Example output:
+```
+• Completed code review for the admin filter module; PR merged to main
+• Team ramp at ~60%; blocked on infra provisioning in prod
+• ETA slipping by ~3 days — updated due date to 2025-06-18
+```
 
 ## Response Style
 
