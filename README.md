@@ -86,12 +86,11 @@ Clone the repo and run the setup script:
 
 ```bash
 git clone https://github.com/viagniho_LinkedIn/Managely.git ~/Managely
+cd ~/Managely && git pull
 bash ~/Managely/setup-pax.sh
 ```
 
 This copies `.claude/commands/pax.md` into `~/.claude/commands/pax.md`. You only need to do this once per machine.
-
-> **Fish shell users:** use `bash ~/Managely/setup-pax.sh` directly — fish does not support `bash <(curl ...)` process substitution syntax.
 
 ### Step 2 — Start the SSH tunnel (every session)
 
