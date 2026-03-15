@@ -562,8 +562,8 @@
 <div id="boardTab">
   <div class="stats-bar">
     <div class="stat-card"><div class="stat-value" id="stat-total">—</div><div class="stat-label">Total</div></div>
-    <div class="stat-card"><div class="stat-value" id="stat-open">—</div><div class="stat-label">Open</div></div>
-    <div class="stat-card stat-inprogress"><div class="stat-value" id="stat-inprogress">—</div><div class="stat-label">In Progress</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-open">—</div><div class="stat-label">Not Started</div></div>
+    <div class="stat-card stat-inprogress"><div class="stat-value" id="stat-inprogress">—</div><div class="stat-label">On Track</div></div>
     <div class="stat-card stat-blocked"><div class="stat-value" id="stat-blocked">—</div><div class="stat-label">Blocked</div></div>
     <div class="stat-card stat-overdue"><div class="stat-value" id="stat-overdue">—</div><div class="stat-label">Overdue</div></div>
     <div class="stat-card stat-done"><div class="stat-value" id="stat-done">—</div><div class="stat-label">Done</div></div>
@@ -1110,7 +1110,7 @@ function showTab(tab) {
 // ═══════════════════════════════════════════════════════════
 function statusSlug(s) { return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
 
-const OKR_STATUSES   = ['Not Started','On Track','Started Slight Delay','Started Significant Delay','Deprioritized','Team Ramped','Company Ramped','Ramping','100% Ramped','Blocked','Code Complete','Delayed','Unfunded'];
+const OKR_STATUSES   = ['Not Started','On Track','Started Slight Delay','Started Significant Delay','Deprioritized','Team Ramped','Company Ramped','Ramping','100% Ramped','Blocked','Code Complete','Delayed','Unfunded','Done'];
 const REQ_STATUSES   = ['Not Started','On Track','Started Slight Delay','Started Significant Delay','Blocked','Delayed','Deprioritized','Unfunded','Done'];
 
 function onTypeChange(prefix) {
@@ -1167,10 +1167,10 @@ function renderBoard() { updateStats(); updateSortHeaders(); renderTable(); }
 function updateStats() {
   const t = getFilteredTasks();
   document.getElementById('stat-total').textContent = t.length;
-  document.getElementById('stat-open').textContent = t.filter(x => x.status === 'Open').length;
-  document.getElementById('stat-inprogress').textContent = t.filter(x => x.status === 'In Progress').length;
+  document.getElementById('stat-open').textContent = t.filter(x => x.status === 'Not Started').length;
+  document.getElementById('stat-inprogress').textContent = t.filter(x => x.status === 'On Track').length;
   document.getElementById('stat-blocked').textContent = t.filter(x => x.status === 'Blocked').length;
-  document.getElementById('stat-done').textContent = t.filter(x => x.status === 'Done').length;
+  document.getElementById('stat-done').textContent = t.filter(x => x.status === 'Done' || x.status === '100% Ramped').length;
   document.getElementById('stat-overdue').textContent = t.filter(x => getHealth(x) === 'overdue').length;
 }
 
@@ -2369,10 +2369,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && trackerEditState) closeTrackerEditor();
 });
 
-// ── Electron: refresh task list when Pengu mutates data ──────────────────────
-if (window.electronAPI) {
-  window.electronAPI.onRefreshTasks(() => loadTasks());
-}
 
 init();
 
@@ -2481,6 +2477,8 @@ function onReminderCustomInput() {
 
 async function autoMovePastPending() {
   const today = localDateStr();
+  if (autoMovePastPending._lastDate === today) return;
+  autoMovePastPending._lastDate = today;
   try {
     await fetch('/api/diary/auto-move-past', {
       method: 'POST',

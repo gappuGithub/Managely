@@ -1,22 +1,8 @@
-// Polyfill fetch + FormData for Node < 18
-if (!globalThis.fetch) {
-  const nodeFetch = require('node-fetch');
-  globalThis.fetch    = nodeFetch.default || nodeFetch;
-  globalThis.Headers  = nodeFetch.Headers;
-  globalThis.Request  = nodeFetch.Request;
-  globalThis.Response = nodeFetch.Response;
-}
-if (!globalThis.FormData) {
-  globalThis.FormData = require('form-data');
-}
-
 const express = require('express');
 const Database = require('better-sqlite3');
 const path = require('path');
 const fs   = require('fs');
-const http = require('http');
 
-// Writable paths — overridden by Electron main before requiring this module
 const BACKUP_DIR = process.env.BACKUP_PATH || path.join(__dirname, 'backup');
 
 const app = express();
@@ -151,14 +137,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function getNextId(type = 'OKR') {
-  if (type === 'Request') {
-    db.prepare('UPDATE counters SET value = value + 1 WHERE name = ?').run('req_id');
-    const row = db.prepare('SELECT value FROM counters WHERE name = ?').get('req_id');
-    return `REQ-${String(row.value).padStart(3, '0')}`;
-  }
-  db.prepare('UPDATE counters SET value = value + 1 WHERE name = ?').run('task_id');
-  const row = db.prepare('SELECT value FROM counters WHERE name = ?').get('task_id');
-  return `OKR-${String(row.value).padStart(3, '0')}`;
+  const [name, prefix] = type === 'Request' ? ['req_id', 'REQ'] : ['task_id', 'OKR'];
+  db.prepare('UPDATE counters SET value = value + 1 WHERE name = ?').run(name);
+  const { value } = db.prepare('SELECT value FROM counters WHERE name = ?').get(name);
+  return `${prefix}-${String(value).padStart(3, '0')}`;
 }
 
 function getAssignees(taskId) {
@@ -224,14 +206,28 @@ app.get('/api/team', (req, res) => {
 
 // GET /api/tasks
 app.get('/api/tasks', (req, res) => {
-  const tasks          = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
-  const updates        = db.prepare('SELECT * FROM task_updates ORDER BY created_at ASC').all();
+  const tasks           = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
+  const updates         = db.prepare('SELECT * FROM task_updates ORDER BY created_at ASC').all();
   const weeklySummaries = db.prepare('SELECT * FROM task_weekly_summaries ORDER BY week_start DESC').all();
-  const result = tasks.map(task => ({
-    ...hydrateTask(task),
-    updates: updates.filter(u => u.task_id === task.id),
-    weekly_summaries: weeklySummaries.filter(w => w.task_id === task.id),
-  }));
+  const allAssignees    = db.prepare('SELECT * FROM task_assignees ORDER BY is_primary DESC, id ASC').all();
+  const assigneesByTask = new Map();
+  for (const a of allAssignees) {
+    if (!assigneesByTask.has(a.task_id)) assigneesByTask.set(a.task_id, []);
+    assigneesByTask.get(a.task_id).push(a);
+  }
+  const result = tasks.map(task => {
+    const assignees   = assigneesByTask.get(task.id) || [];
+    const primary     = assignees.find(a => a.is_primary);
+    const coAssignees = assignees.filter(a => !a.is_primary);
+    return {
+      ...task,
+      assignees,
+      assignee:     primary ? primary.ldap : null,
+      co_assignees: coAssignees.length ? coAssignees.map(a => a.ldap).join(', ') : null,
+      updates:          updates.filter(u => u.task_id === task.id),
+      weekly_summaries: weeklySummaries.filter(w => w.task_id === task.id),
+    };
+  });
   res.json(result);
 });
 
@@ -424,7 +420,6 @@ app.put('/api/tasks/:id/weekly-summary', (req, res) => {
 
 const Anthropic = require('@anthropic-ai/sdk');
 
-// API key — set via env or updated at runtime by Electron settings
 let anthropicApiKey = process.env.ANTHROPIC_API_KEY || '';
 let claudeModel     = process.env.CLAUDE_MODEL || 'claude-sonnet-4-6';
 
@@ -557,7 +552,13 @@ function executePenguTool(name, input) {
     const TERMINAL_STATUSES = new Set(['100% Ramped','Code Complete','Team Ramped','Company Ramped','Deprioritized','Unfunded','Done']);
 
     if (name === 'list_tasks') {
-      const tasks = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
+      const tasks        = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
+      const allAssignees = db.prepare('SELECT task_id, ldap FROM task_assignees').all();
+      const assigneeMap  = new Map();
+      for (const a of allAssignees) {
+        if (!assigneeMap.has(a.task_id)) assigneeMap.set(a.task_id, []);
+        assigneeMap.get(a.task_id).push(a.ldap);
+      }
       let result = tasks.map(t => ({
         id:        t.id,
         title:     t.title,
@@ -565,7 +566,7 @@ function executePenguTool(name, input) {
         priority:  t.priority,
         area:      t.area || null,
         eta:       t.eta  || null,
-        assignees: getAssignees(t.id).map(a => a.ldap),
+        assignees: assigneeMap.get(t.id) || [],
         requestor: t.requestor,
       }));
       if (input.active_only)     result = result.filter(t => !TERMINAL_STATUSES.has(t.status));
@@ -699,19 +700,6 @@ function executePenguTool(name, input) {
     return { error: e.message };
   }
 }
-
-// POST /api/pengu/set-config  (called by Electron when user updates settings)
-app.post('/api/pengu/set-config', (req, res) => {
-  const { apiKey, model } = req.body;
-  if (apiKey && typeof apiKey === 'string') anthropicApiKey = apiKey.trim();
-  if (model  && typeof model  === 'string') claudeModel     = model.trim();
-  res.json({ ok: true, model: claudeModel });
-});
-
-// GET /api/pengu/config
-app.get('/api/pengu/config', (req, res) => {
-  res.json({ apiKey: anthropicApiKey ? '***' : '', model: claudeModel });
-});
 
 // POST /api/pengu/chat
 app.post('/api/pengu/chat', async (req, res) => {
@@ -861,12 +849,11 @@ app.get('/api/diary', (req, res) => {
 
 // POST /api/diary
 app.post('/api/diary', (req, res) => {
-  const { title, description, reminder, diary_date, priority } = req.body;
+  const { title, description, reminder, diary_date, priority, due_date } = req.body;
   if (!title || !title.trim()) return res.status(400).json({ error: 'title is required' });
   if (!diary_date || !/^\d{4}-\d{2}-\d{2}$/.test(diary_date)) {
     return res.status(400).json({ error: 'diary_date required (YYYY-MM-DD)' });
   }
-  const { due_date } = req.body;
   const safePriority = ['low','medium','urgent'].includes(priority) ? priority : 'medium';
   const id  = `dn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const now = new Date().toISOString();
@@ -927,24 +914,39 @@ app.delete('/api/diary/:id', (req, res) => {
 
 // GET /api/backup
 app.get('/api/backup', (req, res) => {
-  const tasks   = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
-  const updates = db.prepare('SELECT * FROM task_updates ORDER BY created_at ASC').all();
+  const tasks        = db.prepare('SELECT * FROM tasks ORDER BY created_at DESC').all();
+  const updates      = db.prepare('SELECT * FROM task_updates ORDER BY created_at ASC').all();
+  const allAssignees = db.prepare('SELECT * FROM task_assignees ORDER BY is_primary DESC, id ASC').all();
+  const assigneesByTask = new Map();
+  for (const a of allAssignees) {
+    if (!assigneesByTask.has(a.task_id)) assigneesByTask.set(a.task_id, []);
+    assigneesByTask.get(a.task_id).push(a);
+  }
 
   const data = {
     exported_at: new Date().toISOString(),
     version: '2.0',
-    tasks: tasks.map(task => ({
-      ...hydrateTask(task),
-      updates: updates.filter(u => u.task_id === task.id),
-    })),
+    tasks: tasks.map(task => {
+      const assignees   = assigneesByTask.get(task.id) || [];
+      const primary     = assignees.find(a => a.is_primary);
+      const coAssignees = assignees.filter(a => !a.is_primary);
+      return {
+        ...task,
+        assignees,
+        assignee:     primary ? primary.ldap : null,
+        co_assignees: coAssignees.length ? coAssignees.map(a => a.ldap).join(', ') : null,
+        updates: updates.filter(u => u.task_id === task.id),
+      };
+    }),
   };
 
   const filename = `delegation-backup-${new Date().toISOString().split('T')[0]}.json`;
-  fs.writeFileSync(path.join(BACKUP_DIR, filename), JSON.stringify(data, null, 2));
+  const json = JSON.stringify(data, null, 2);
+  fs.writeFile(path.join(BACKUP_DIR, filename), json, () => {});
 
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.setHeader('Content-Type', 'application/json');
-  res.json(data);
+  res.end(json);
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────
