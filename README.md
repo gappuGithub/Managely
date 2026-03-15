@@ -250,8 +250,9 @@ When you post an update, `/pax` will also post a comment to the linked Jira tick
 
 ```
 Managely/
-├── server.js              — Express API + SQLite schema + Pengu AI chat loop
-├── package.json           — Node dependencies (Express, better-sqlite3, Anthropic SDK)
+├── server.js              — Express API + SQLite schema
+├── pengu.js               — DEPRECATED: Pengu AI Chat (see file for re-enable instructions)
+├── package.json           — Node dependencies (Express, better-sqlite3)
 ├── setup-pax.sh           — Script for teammates to install the /pax skill
 ├── seed.js                — Optional: seed the DB with sample tasks
 ├── public/
@@ -335,8 +336,6 @@ tmux new-session -d -s managely \
 | `PORT` | `3000` | Port the server listens on |
 | `DB_PATH` | `./db/tasks.db` | Path to the SQLite database file |
 | `BACKUP_PATH` | `./backup` | Directory for JSON backup exports |
-| `ANTHROPIC_API_KEY` | — | Required for the Pengu AI chat feature |
-| `CLAUDE_MODEL` | `claude-sonnet-4-6` | Claude model used by Pengu |
 
 ### API Reference
 
@@ -384,17 +383,6 @@ All endpoints are JSON. Base URL when using the SSH tunnel: `http://localhost:37
 | `GET` | `/api/team` | List all known team members with ldap and display name |
 | `GET` | `/api/backup` | Download a full JSON export of all tasks and updates. Also saves a dated copy to `backup/` |
 
-#### Pengu AI Chat
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/pengu/chat` | Send a message to the Pengu AI assistant. Body: `{ message, history[] }`. Returns `{ reply, actions[], mutated }` |
-
-**Nuances:**
-- Requires `ANTHROPIC_API_KEY` to be set on the server.
-- Runs a multi-turn agentic loop (up to 10 turns) using Claude tool use — Pengu calls internal tools (`list_tasks`, `get_task`, `create_task`, `update_task`, `post_weekly_update`, `add_update`) to fulfill requests.
-- `mutated: true` in the response indicates that at least one write tool succeeded — the UI uses this to trigger a data refresh.
-- The `history` array passes prior conversation turns so Pengu maintains context across messages.
 
 ### Team Configuration
 
