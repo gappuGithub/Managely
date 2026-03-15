@@ -8,7 +8,7 @@ DEST="$HOME/.claude/commands/pax.md"
 mkdir -p "$(dirname "$DEST")"
 
 curl -fsSL \
-  "https://raw.github.linkedin.com/viagniho_LinkedIn/Managely/main/.claude/commands/pax.md" \
+  "https://raw.githubusercontent.com/viagniho_LinkedIn/Managely/main/.claude/commands/pax.md" \
   -o "$DEST"
 
 echo ""

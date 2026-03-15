@@ -83,7 +83,7 @@ An AI assistant embedded in Claude Code that talks to the Managely API. Ask it a
 ### Step 1 — Install the `/pax` skill (one-time, per machine)
 
 ```bash
-bash <(curl -fsSL https://raw.github.linkedin.com/viagniho_LinkedIn/Managely/main/setup-pax.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/viagniho_LinkedIn/Managely/main/setup-pax.sh)
 ```
 
 This downloads `.claude/commands/pax.md` into your home directory (`~/.claude/commands/pax.md`). You only need to do this once per machine.
