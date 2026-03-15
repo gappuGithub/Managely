@@ -18,16 +18,54 @@ The real power comes from `/pax` — a Claude Code slash command that lets you a
 ## Features
 
 ### Board
-A filterable task table showing all OKRs and Requests with health indicators (overdue, blocked, on track, done). Supports sorting, filtering by assignee/priority/status, and keyword search. Click any row to open a full task detail panel with history and weekly summaries.
+A filterable task table showing all OKRs and Requests across the team.
+
+- Display all tasks grouped by Assignee, or flat (ungrouped)
+- Filter by task type — OKRs or Requests
+- Filter by Assignee via chip selectors
+- Filter by Priority (P0 / P1 / P2)
+- Search tasks by keyword across title
+- Toggle to show active tasks only, or all including completed/deprioritized
+- Top-level summary bar showing task counts by status: Total, Not Started, On Track, Blocked, Overdue, Done
+- Sortable columns: ID, Title, Requestor, Area, Priority, Status, Due Date, ETA, Last Updated
+- Per-row health indicator (color-coded): Overdue, Blocked, On Track, Done
+- Click any row to open a full task detail panel with update history and weekly summaries
 
 ### Gantt
-A scrollable timeline view of all tasks with `start_date` and `due_date` set. Supports week/month/quarter zoom levels, today-line indicator, swimlanes by area, and sticky headers.
+A scrollable timeline view showing task bars plotted against calendar dates.
+
+- Visualize all tasks with `start_date` and `due_date` as horizontal bars
+- Group by Engineer (swimlane per assignee) or by Project (swimlane per area)
+- Navigate forward/backward through time with prev/next controls
+- Jump to today with a single click
+- Today-line indicator overlaid on the timeline
+- Month boundary markers for quick orientation
+- Toggle to show or hide completed tasks
+- Hover any bar to see task details in a pop-up card
+- Resizable sticky left panel (Pillar, Initiative, Status, Assignees columns)
 
 ### Tracker
-A per-engineer view showing each team member's active workload at a glance — useful for capacity planning and weekly 1:1s.
+A weekly status grid for tracking OKR progress across the team — built for 1:1s and staff meetings.
+
+- One row per OKR, grouped by area/pillar
+- Weekly columns (current week leftmost) showing the summary note for each task
+- Click any cell to open an inline editor: set status and write a weekly update note
+- Current week column highlighted for quick focus
+- Active tasks, Completed (100% Ramped), and Deprioritized tasks separated into distinct sections
+- Resizable column widths that persist across re-renders
+- Click a task title to open the full detail modal
 
 ### Diary
-A sticky-note style daily diary backed by a manuscript-paper background. Notes are pinned to dates and support priorities (`low`, `medium`, `urgent`), optional reminders, due dates, and a done toggle. Undone past notes are automatically rolled forward to today on each visit.
+A sticky-note style daily planner with a manuscript-paper background.
+
+- Navigate day-by-day with prev/next controls, or jump back to today
+- Notes are bucketed into three sections: **Active & Due**, **Overdue**, and **Done**
+- Each note supports: title, description, priority (`low`, `medium`, `urgent`), due date, and an optional reminder datetime
+- Click a note to expand it in a zoom overlay for easy reading
+- Mark notes as done with a single toggle
+- Undone notes from past days are automatically rolled forward to today on each visit
+- Manual "Move pending to today" button for notes you want to explicitly carry forward
+- Add new notes via a modal form
 
 ### `/pax` — Claude Code slash command
 An AI assistant embedded in Claude Code that talks to the Managely API. Ask it anything about your tasks in plain English — it resolves task names with fuzzy matching, can create or update tasks, post weekly summaries, and pull in Jira and Slack context when a task has `jira_link` or `slack_channel` set.
