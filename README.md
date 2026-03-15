@@ -1,17 +1,30 @@
-# Managely — Engineering Manager Task & Diary Assistant
+# Managely — Team Productivity Assistant
 
-> A lightweight task delegation tracker and diary tool built for engineering managers. Runs as a persistent server on your rdev machine and is accessible to your team through Claude Code via the `/pax` slash command.
+> A lightweight task and OKR tracker with a daily diary — built for engineering teams. Runs as a persistent server on rdev and is accessible to your whole team through Claude Code via the `/pax` slash command.
 
 <!-- GIF placeholder: replace with actual screen recording -->
 <!-- ![Managely UI](public/demo.gif) -->
 
 ---
 
+## Live Instance
+
+| | |
+|---|---|
+| **Server** | `viagniho-ld1.linkedin.biz` |
+| **Port** | `3737` |
+| **Browser UI** | `http://localhost:3737` (via SSH tunnel) |
+| **SSH Tunnel** | `ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N` |
+
+The server runs persistently in a tmux session on `viagniho-ld1`. Team members access it by setting up the SSH tunnel locally — no VPN or special setup beyond that.
+
+---
+
 ## What is this?
 
-Managely is a personal productivity tool for engineering managers to track team tasks, OKRs, and daily diary notes — all in one place. It runs as an Express server backed by SQLite on your remote workstation, and exposes a clean browser UI alongside a REST API.
+Managely is a team productivity tool for tracking tasks, OKRs, and daily notes — all in one place. It runs as an Express server backed by SQLite on rdev, and exposes a clean browser UI alongside a REST API.
 
-The real power comes from `/pax` — a Claude Code slash command that lets you and your team query and update the task board using natural language, directly from your terminal.
+The real power comes from `/pax` — a Claude Code slash command that lets anyone on the team query and update the task board using natural language, directly from their terminal. No need to open a browser or remember task IDs.
 
 ---
 
@@ -76,9 +89,8 @@ An AI assistant embedded in Claude Code that talks to the Managely API. Ask it a
 
 ### Prerequisites
 
-- You have access to LinkedIn's internal network or rdev via SSH.
+- You have access to the rdev machine where Managely is running, via SSH.
 - Claude Code (`claude`) is installed.
-- The Managely server is running on `viagniho-ld1` (see [Development](#development) to run your own instance).
 
 ### Step 1 — Install the `/pax` skill (one-time, per machine)
 
@@ -100,7 +112,7 @@ Open a terminal and keep this running in the background:
 ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N
 ```
 
-This tunnels `localhost:3737` on your machine to port `3737` on `viagniho-ld1` where the server lives. Keep this terminal open for as long as you need `/pax` or the browser UI.
+This tunnels `localhost:3737` on your machine to port `3737` on the rdev machine where the server lives. Keep this terminal open for as long as you need `/pax` or the browser UI.
 
 > If you close the tunnel, `/pax` will tell you:
 > **"Cannot reach the server. Make sure your SSH tunnel is running."**
@@ -116,12 +128,12 @@ claude
 Then invoke `/pax` with a natural-language query:
 
 ```
-/pax what is zhju working on?
+/pax what is Alice working on?
 /pax list all blocked tasks
-/pax what's the latest update on the admin filter task?
-/pax create a P1 request: "Infra dashboard access" assigned to nwouters
-/pax mark OKR-007 as Blocked
-/pax post weekly update for the OH migration: "Code complete, pending rollout approval"
+/pax what's the latest update on the dashboard migration?
+/pax create a P1 request: "Infra access setup" assigned to Bob
+/pax mark the API design task as Blocked
+/pax post weekly update for the migration task: "Code complete, pending rollout approval"
 /pax what do I have in my diary for today?
 /pax add a diary note: "Sync with PM about Q3 roadmap" for tomorrow, urgent
 ```
@@ -144,10 +156,10 @@ http://localhost:3737
 
 | What you want | Example |
 |---|---|
-| See what someone is working on | `/pax what is yifang working on?` |
+| See what someone is working on | `/pax what is Alice working on?` |
 | List tasks by status | `/pax list all blocked tasks` |
-| Latest update on a task | `/pax what's the latest on the OpenHouse migration?` |
-| Full update history | `/pax show all updates for OKR-012` |
+| Latest update on a task | `/pax what's the latest on the dashboard migration?` |
+| Full update history | `/pax show all updates for the infra task` |
 | Find tasks by area | `/pax show all Platform tasks` |
 
 > `/pax` always calls `GET /api/tasks` first to resolve task names via fuzzy matching before taking any action. "OH migration", "OpenHouse effort", and "the migration task" can all resolve to the same task.
@@ -155,41 +167,45 @@ http://localhost:3737
 ### Creating Tasks
 
 ```
-/pax create a request: "Dashboard performance investigation" assigned to vbhatt, P0
-/pax create an OKR: "Q3 Reliability" for zhju, due 2025-09-30
+/pax create a request: "Dashboard performance investigation" assigned to Alice, P0
+/pax create an OKR: "Q3 Reliability" for Bob, due 2025-09-30
 ```
 
-Defaults when not specified: `requestor=viagniho`, `priority=P1`, `status=Not Started`, `task_type=Request`.
+Defaults when not specified: `priority=P1`, `status=Not Started`, `task_type=Request`.
 
 ### Updating Tasks
 
 ```
 /pax mark the filter task as Blocked
-/pax update OKR-007 ETA to 2025-06-15
-/pax reassign the API design task to alma
-/pax change priority of REQ-003 to P0
+/pax update the API design task ETA to 2025-06-15
+/pax reassign the onboarding task to Alice
+/pax change priority of the infra task to P0
 ```
 
 ### Weekly Summaries
 
 ```
-/pax post weekly update for the OH migration: "Completed code review, pending staging deploy"
-/pax post weekly for OKR-005 with status On Track: "On schedule, 80% done"
+/pax post this week's summaries
+/pax post weekly update for the migration task: "Completed code review, pending staging deploy"
+/pax post weekly for the reliability OKR with status On Track: "On schedule, 80% done"
 ```
 
-Weekly summaries snap to the nearest Thursday. Posting a summary with a `status` field also updates the task's status.
+Weekly summaries snap to the nearest Thursday. Posting a summary with a `status` field also updates the task's status. When posting all summaries at once, `/pax` will compose each from that week's updates automatically.
 
 ### Audit Log Updates
 
 ```
-/pax add an update to REQ-012: "Sync'd with PM, scope locked"
+/pax add an update to the infra task: "Sync'd with PM, scope locked"
+/pax completed team ramp for the role filter task
 ```
+
+When you post an update, `/pax` will also post a comment to the linked Jira ticket (if set) and suggest a status change if the language implies one.
 
 ### Diary
 
 ```
 /pax what notes do I have for today?
-/pax add a diary note: "Prep for sprint review" for 2025-05-14, urgent
+/pax add a diary note: "Prep for sprint review" for Friday, urgent
 /pax mark today's "Prep for sprint review" note as done
 ```
 
@@ -204,7 +220,7 @@ Weekly summaries snap to the nearest Thursday. Posting a summary with a `status`
 | `area` | Free text (e.g. `"Infra"`, `"Platform"`) |
 | `start_date` / `eta` / `due_date` | `YYYY-MM-DD`. `due_date` = stakeholder deadline; `eta` = engineer estimate |
 | `assignees` | Array of `{ ldap }` objects — first entry is primary |
-| `jira_link` | If set, `/pax` will pull live Jira status when summarizing |
+| `jira_link` | If set, `/pax` will post comments to Jira on updates and pull live status when summarizing |
 | `slack_channel` | If set, `/pax` will pull recent Slack activity when summarizing |
 
 **OKR statuses:** `Not Started`, `On Track`, `Started Slight Delay`, `Started Significant Delay`, `Blocked`, `Delayed`, `Ramping`, `Code Complete`, `Team Ramped`, `Company Ramped`, `100% Ramped`, `Deprioritized`, `Unfunded`
@@ -236,7 +252,7 @@ Weekly summaries snap to the nearest Thursday. Posting a summary with a `status`
 Managely/
 ├── server.js              — Express API + SQLite schema + Pengu AI chat loop
 ├── package.json           — Node dependencies (Express, better-sqlite3, Anthropic SDK)
-├── setup-pax.sh           — One-liner for teammates to install the /pax skill
+├── setup-pax.sh           — Script for teammates to install the /pax skill
 ├── seed.js                — Optional: seed the DB with sample tasks
 ├── public/
 │   └── index.html         — Single-page UI: Board, Gantt, Tracker, Diary tabs
@@ -245,8 +261,7 @@ Managely/
 ├── backup/                — Auto-saved JSON exports from GET /api/backup
 └── .claude/
     └── commands/
-        ├── pax.md         — The /pax slash command skill (teammates install this)
-        └── ask.md         — /ask skill
+        └── pax.md         — The /pax slash command skill (teammates install this)
 ```
 
 ### Running Locally for Development
@@ -381,23 +396,9 @@ All endpoints are JSON. Base URL when using the SSH tunnel: `http://localhost:37
 - `mutated: true` in the response indicates that at least one write tool succeeded — the UI uses this to trigger a data refresh.
 - The `history` array passes prior conversation turns so Pengu maintains context across messages.
 
-### Team LDAP Reference
+### Team Configuration
 
-| ldap | Name |
-|---|---|
-| `zhju` | Zicheng Ju |
-| `nwouters` | Nils Wouters |
-| `yifang` | Yiwei Fang |
-| `vbhatt` | Varun Bhatt |
-| `sibhargava` | Sid Bhargava |
-| `djung` | Dahin Jung |
-| `arawat` | Anurag Rawat |
-| `ronaraya` | Rohan Narayan |
-| `oahmad` | Osama Ahmad |
-| `alma` | Alexander Ma |
-| `viagniho` | Vishal Agnihotri (manager — "me", "I", "my" in /pax) |
-
-To add a team member, update the `TEAM` and `TEAM_DISPLAY` constants in `server.js` and re-deploy. The `/pax` skill also has a copy of this table in `.claude/commands/pax.md` — keep both in sync.
+Team members are defined in the `TEAM` and `TEAM_DISPLAY` constants in `server.js`, and mirrored in `.claude/commands/pax.md`. To add or remove a team member, update both and re-deploy.
 
 ---
 
