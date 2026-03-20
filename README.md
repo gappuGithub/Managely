@@ -1,6 +1,6 @@
 # Managely — Team Productivity Assistant
 
-> A lightweight task and OKR tracker with a daily diary — built for engineering teams. Runs as a persistent server on rdev and is accessible to your whole team through Claude Code via the `/pax` slash command.
+> A lightweight task and OKR tracker — built for engineering teams. Runs as a persistent server on rdev and is accessible to your whole team through Claude Code via the `/pax` slash command.
 
 <!-- GIF placeholder: replace with actual screen recording -->
 <!-- ![Managely UI](public/demo.gif) -->
@@ -68,18 +68,6 @@ A weekly status grid for tracking OKR progress across the team — built for 1:1
 - Resizable column widths that persist across re-renders
 - Click a task title to open the full detail modal
 
-### Diary
-A sticky-note style daily planner with a manuscript-paper background.
-
-- Navigate day-by-day with prev/next controls, or jump back to today
-- Notes are bucketed into three sections: **Active & Due**, **Overdue**, and **Done**
-- Each note supports: title, description, priority (`low`, `medium`, `urgent`), due date, and an optional reminder datetime
-- Click a note to expand it in a zoom overlay for easy reading
-- Mark notes as done with a single toggle
-- Undone notes from past days are automatically rolled forward to today on each visit
-- Manual "Move pending to today" button for notes you want to explicitly carry forward
-- Add new notes via a modal form
-
 ### `/pax` — Claude Code slash command
 An AI assistant embedded in Claude Code that talks to the Managely API. Ask it anything about your tasks in plain English — it resolves task names with fuzzy matching, can create or update tasks, post weekly summaries, and pull in Jira and Slack context when a task has `jira_link` or `slack_channel` set.
 
@@ -134,8 +122,6 @@ Then invoke `/pax` with a natural-language query:
 /pax create a P1 request: "Infra access setup" assigned to Bob
 /pax mark the API design task as Blocked
 /pax post weekly update for the migration task: "Code complete, pending rollout approval"
-/pax what do I have in my diary for today?
-/pax add a diary note: "Sync with PM about Q3 roadmap" for tomorrow, urgent
 ```
 
 ### Browser UI
@@ -201,14 +187,6 @@ Weekly summaries snap to the nearest Thursday. Posting a summary with a `status`
 
 When you post an update, `/pax` will also post a comment to the linked Jira ticket (if set) and suggest a status change if the language implies one.
 
-### Diary
-
-```
-/pax what notes do I have for today?
-/pax add a diary note: "Prep for sprint review" for Friday, urgent
-/pax mark today's "Prep for sprint review" note as done
-```
-
 ### Task Field Reference
 
 | Field | Values / Notes |
@@ -229,19 +207,6 @@ When you post an update, `/pax` will also post a comment to the linked Jira tick
 
 > **Auto-behavior:** Removing all assignees from a task automatically sets its status to `Unfunded` (unless it's `Deprioritized`).
 
-### Diary Field Reference
-
-| Field | Values / Notes |
-|---|---|
-| `id` | Auto-assigned (`dn-xxx`) |
-| `diary_date` | `YYYY-MM-DD` |
-| `title` | Required |
-| `priority` | `low`, `medium` (default), `urgent` |
-| `description` | Optional longer body |
-| `reminder` | Optional ISO datetime |
-| `due_date` | Optional deadline |
-| `done` | `0` or `1` |
-
 ---
 
 ## Development
@@ -256,7 +221,7 @@ Managely/
 ├── setup-pax.sh           — Script for teammates to install the /pax skill
 ├── seed.js                — Optional: seed the DB with sample tasks
 ├── public/
-│   └── index.html         — Single-page UI: Board, Gantt, Tracker, Diary tabs
+│   └── index.html         — Single-page UI: Board, Gantt, Tracker tabs
 ├── db/
 │   └── tasks.db           — SQLite database (gitignored — lives on the server only)
 ├── backup/                — Auto-saved JSON exports from GET /api/backup
@@ -360,21 +325,6 @@ All endpoints are JSON. Base URL when using the SSH tunnel: `http://localhost:37
 - `PUT /api/tasks/:id/weekly-summary` with a `status` field will also update the task's top-level status automatically.
 - Removing all assignees via `PUT /api/tasks/:id` (passing `assignees: []`) automatically sets the task status to `Unfunded`, unless the current status is `Deprioritized`.
 - `task_type` determines the ID prefix: `OKR` → `OKR-xxx`, `Request` → `REQ-xxx`. Once created, the ID prefix does not change even if `task_type` is updated.
-
-#### Diary
-
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/diary?date=YYYY-MM-DD` | Get all diary notes for a specific date |
-| `POST` | `/api/diary` | Create a diary note. Required: `title`, `diary_date` |
-| `PUT` | `/api/diary/:id` | Update a diary note (any field) |
-| `DELETE` | `/api/diary/:id` | Delete a diary note |
-| `POST` | `/api/diary/move-pending` | Move undone notes from `from_date` to `to_date` |
-| `POST` | `/api/diary/auto-move-past` | Move all undone notes from any past date to `to_date` |
-
-**Nuances:**
-- `auto-move-past` is called automatically by the browser UI on every Diary tab load — undone notes from previous days are rolled forward to today without user action.
-- `priority` values are strictly `low`, `medium`, or `urgent` — invalid values silently fall back to `medium`.
 
 #### Utility
 

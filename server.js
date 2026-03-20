@@ -80,17 +80,6 @@ db.exec(`
   );
 `);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS diary_notes (
-    id          TEXT PRIMARY KEY,
-    diary_date  TEXT NOT NULL,
-    title       TEXT NOT NULL,
-    description TEXT,
-    reminder    TEXT,
-    done        INTEGER NOT NULL DEFAULT 0,
-    created_at  TEXT NOT NULL
-  );
-`);
 
 // ── Idempotent schema migrations ─────────────────────────────────────────────
 try { db.exec('ALTER TABLE task_updates ADD COLUMN status TEXT'); } catch(e) {}
@@ -431,87 +420,6 @@ app.delete('/api/tasks/:id', (req, res) => {
   res.json({ success: true });
 });
 
-try { db.exec("ALTER TABLE diary_notes ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'"); } catch(e) {}
-try { db.exec("ALTER TABLE diary_notes ADD COLUMN due_date TEXT"); } catch(e) {}
-
-// ── Diary Routes ──────────────────────────────────────────────────────────────
-
-// GET /api/diary?date=YYYY-MM-DD
-app.get('/api/diary', (req, res) => {
-  const date = req.query.date;
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return res.status(400).json({ error: 'date query param required (YYYY-MM-DD)' });
-  }
-  const notes = db.prepare(
-    'SELECT * FROM diary_notes WHERE diary_date = ? ORDER BY created_at ASC'
-  ).all(date);
-  res.json(notes);
-});
-
-// POST /api/diary
-app.post('/api/diary', (req, res) => {
-  const { title, description, reminder, diary_date, priority, due_date } = req.body;
-  if (!title || !title.trim()) return res.status(400).json({ error: 'title is required' });
-  if (!diary_date || !/^\d{4}-\d{2}-\d{2}$/.test(diary_date)) {
-    return res.status(400).json({ error: 'diary_date required (YYYY-MM-DD)' });
-  }
-  const safePriority = ['low','medium','urgent'].includes(priority) ? priority : 'medium';
-  const id  = `dn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-  const now = new Date().toISOString();
-  db.prepare(
-    'INSERT INTO diary_notes (id, diary_date, title, description, reminder, due_date, done, priority, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)'
-  ).run(id, diary_date, title.trim(), description || null, reminder || null, due_date || null, safePriority, now);
-  res.status(201).json(db.prepare('SELECT * FROM diary_notes WHERE id = ?').get(id));
-});
-
-// PUT /api/diary/:id
-app.put('/api/diary/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM diary_notes WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Note not found' });
-  const { title, description, reminder, due_date, done, priority, diary_date } = req.body;
-  const safePriority = ['low','medium','urgent'].includes(priority) ? priority : existing.priority;
-  db.prepare(
-    'UPDATE diary_notes SET title = ?, description = ?, reminder = ?, due_date = ?, done = ?, priority = ?, diary_date = ? WHERE id = ?'
-  ).run(
-    (title       !== undefined ? title.trim()          : existing.title),
-    (description !== undefined ? description || null   : existing.description),
-    (reminder    !== undefined ? reminder    || null   : existing.reminder),
-    (due_date    !== undefined ? due_date    || null   : existing.due_date),
-    (done        !== undefined ? (done ? 1 : 0)        : existing.done),
-    safePriority,
-    (diary_date  !== undefined ? diary_date            : existing.diary_date),
-    req.params.id
-  );
-  res.json(db.prepare('SELECT * FROM diary_notes WHERE id = ?').get(req.params.id));
-});
-
-// POST /api/diary/move-pending — move all non-done notes from from_date to to_date
-app.post('/api/diary/move-pending', (req, res) => {
-  const { from_date, to_date } = req.body;
-  if (!from_date || !to_date) return res.status(400).json({ error: 'from_date and to_date required' });
-  const result = db.prepare(
-    "UPDATE diary_notes SET diary_date = ? WHERE diary_date = ? AND done = 0"
-  ).run(to_date, from_date);
-  res.json({ success: true, moved: result.changes });
-});
-
-// POST /api/diary/auto-move-past — move all non-done notes from ALL past dates to today
-app.post('/api/diary/auto-move-past', (req, res) => {
-  const { to_date } = req.body;
-  if (!to_date) return res.status(400).json({ error: 'to_date required' });
-  const result = db.prepare(
-    "UPDATE diary_notes SET diary_date = ? WHERE diary_date < ? AND done = 0"
-  ).run(to_date, to_date);
-  res.json({ success: true, moved: result.changes });
-});
-
-// DELETE /api/diary/:id
-app.delete('/api/diary/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM diary_notes WHERE id = ?').get(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'Note not found' });
-  db.prepare('DELETE FROM diary_notes WHERE id = ?').run(req.params.id);
-  res.json({ success: true });
-});
 
 // GET /api/backup
 app.get('/api/backup', (req, res) => {
