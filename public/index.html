@@ -131,7 +131,7 @@
     tr.below-cutoff:hover td { background: #f1f5f9 !important; }
 
     /* ── Gantt Tab ── */
-    #ganttTab { display: none; flex-direction: column; flex: 1; overflow: clip; }
+    #ganttTab { display: none; flex-direction: column; flex: 1; overflow: clip; min-height: 0; }
     #ganttTab.active { display: flex; }
     .gantt-controls { background: white; border-bottom: 1px solid #ebebef; padding: 10px 28px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; flex-shrink: 0; }
     .gantt-btn-group { display: flex; gap: 1px; background: #f4f4f6; border-radius: 8px; padding: 3px; }
@@ -147,7 +147,7 @@
     .show-done-label { font-size: 12px; color: #71717a; display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; font-weight: 500; }
 
     /* ── Gantt Grid ── */
-    .gantt-outer { flex: 1; overflow: auto; position: relative; background: white; }
+    .gantt-outer { flex: 1; overflow: auto; position: relative; background: white; min-height: 0; }
     .gantt-grid { display: block; min-width: max-content; }
 
     /* ── Gantt left-panel shared shadow (the "lifted panel" edge) ── */
@@ -159,12 +159,14 @@
     .gantt-hdr-pillar { width: 110px; min-width: 110px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 0; z-index: 62; background: #1e293b; border-right: 1px solid #334155; display: flex; align-items: stretch; justify-content: center; }
     .gantt-hdr-initiative { width: 230px; min-width: 230px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 110px; z-index: 61; background: #1e293b; border-right: none; display: flex; align-items: stretch; justify-content: center; }
     .gantt-hdr-status { width: 110px; min-width: 110px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 340px; z-index: 60; background: #1e293b; border-right: none; display: flex; align-items: stretch; justify-content: center; }
-    .gantt-hdr-assignees { width: 150px; min-width: 150px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 450px; z-index: 60; background: #1e293b; border-right: none; display: flex; align-items: stretch; justify-content: center; }
+    .gantt-hdr-links { width: 110px; min-width: 110px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 450px; z-index: 60; background: #1e293b; border-right: none; display: flex; align-items: stretch; justify-content: center; }
+    .gantt-hdr-assignees { width: 150px; min-width: 150px; flex-shrink: 0; padding: 3px 4px; position: sticky; left: 560px; z-index: 60; background: #1e293b; border-right: none; display: flex; align-items: stretch; justify-content: center; }
     .gantt-hdr-pill { font-size: 10px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.7px; text-transform: uppercase; text-shadow: 0 1px 3px rgba(0,0,0,0.5), 0 -1px 0 rgba(255,255,255,0.06); background: rgba(148,163,184,0.12); box-shadow: inset 0 0 0 1px rgba(148,163,184,0.2), 0 1px 3px rgba(0,0,0,0.25); border-radius: 6px; white-space: nowrap; width: 100%; text-align: center; display: flex; align-items: center; justify-content: center; }
     /* Shadow on the last sticky header cell */
     .gantt-hdr-label.is-last-sticky,
     .gantt-hdr-initiative.is-last-sticky,
     .gantt-hdr-status.is-last-sticky,
+    .gantt-hdr-links.is-last-sticky,
     .gantt-hdr-assignees.is-last-sticky { box-shadow: 4px 0 16px rgba(0,0,0,0.35), 1px 0 0 #334155; }
 
     /* Pillar + Initiative row cells */
@@ -175,12 +177,16 @@
     .gantt-initiative span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; display: block; }
     .gantt-status { width: 110px; min-width: 110px; flex-shrink: 0; position: sticky; left: 340px; z-index: 40; background: #ffffff; display: flex; align-items: center; padding: 0 10px; }
     .gantt-status-pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
-    .gantt-assignees { width: 150px; min-width: 150px; flex-shrink: 0; position: sticky; left: 450px; z-index: 40; background: #ffffff; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 10px; gap: 2px; }
+    .gantt-links { width: 110px; min-width: 110px; flex-shrink: 0; position: sticky; left: 450px; z-index: 40; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 6px; }
+    .gantt-links a { font-size: 10px; font-weight: 600; text-decoration: none; color: #6366f1; opacity: 0.7; transition: opacity 0.12s; }
+    .gantt-links a:hover { opacity: 1; text-decoration: underline; }
+    .gantt-assignees { width: 150px; min-width: 150px; flex-shrink: 0; position: sticky; left: 560px; z-index: 40; background: #ffffff; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 10px; gap: 2px; }
     .gantt-assignees-name { font-size: 12px; font-weight: 500; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: flex; align-items: center; gap: 4px; }
     .gantt-assignees-star { color: #fbbf24; font-size: 11px; flex-shrink: 0; }
     /* Shadow on last sticky cell per row */
     .gantt-initiative.is-last-sticky,
     .gantt-status.is-last-sticky,
+    .gantt-links.is-last-sticky,
     .gantt-assignees.is-last-sticky,
     .gantt-label.is-last-sticky { box-shadow: 4px 0 20px rgba(0,0,0,0.08), 1px 0 0 #e5e7eb; }
 
@@ -210,16 +216,21 @@
 
     /* Column background stripes */
     .col-bg { position: absolute; top: 0; bottom: 0; pointer-events: none; }
-    /* Weekends: ClickUp-style diagonal hatching */
-    .col-bg.wknd-bg { background: repeating-linear-gradient(-45deg, rgba(0,0,0,0.025) 0px, rgba(0,0,0,0.025) 1.5px, transparent 1.5px, transparent 6px); }
     /* Today column: soft indigo tint */
     .col-bg.today-bg { background: rgba(99,102,241,0.08); }
-    /* Current week: very faint indigo wash */
-    .col-bg.curweek-bg { background: rgba(99,102,241,0.03); }
-    /* Past months: visible grey wash */
-    .col-bg.past-bg { background: rgba(0,0,0,0.045); }
-    /* Current month: positive indigo tint */
-    .col-bg.curmonth-bg { background: rgba(99,102,241,0.12); }
+    /* Outside current FQ: greyed out */
+    .col-bg.outside-fq-bg { background: rgba(0,0,0,0.06); }
+    /* Current FQ: positive indigo tint */
+    .col-bg.curfq-bg { background: rgba(99,102,241,0.06); }
+    /* Outside FQ header: lighter grey */
+    .gantt-col-hdr.outside-fq { background: #556178; }
+    .gantt-col-hdr.outside-fq .col-top { opacity: 0.5; }
+    .gantt-col-hdr.outside-fq .col-bot { opacity: 0.5; }
+    /* Monday: left border to mark week start */
+    .gantt-col-hdr.week-start { border-left: 2.5px solid #d1d5db; }
+    .gantt-col-hdr.week-start .col-top { color: #5eead4; font-weight: 700; }
+    /* Current week: soft yellow highlight in body */
+    .col-bg.curweek-bg { background: rgba(250,204,21,0.18); }
     /* Today line: solid indigo */
     .today-line { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #6366f1; pointer-events: none; z-index: 5; opacity: 0.8; }
 
@@ -262,6 +273,27 @@
     .modal-footer { padding: 14px 24px; border-top: 1px solid #f4f4f6; display: flex; justify-content: space-between; align-items: center; }
     .modal-footer-right { display: flex; gap: 8px; }
     .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #a1a1aa; line-height: 1; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+
+    /* ── Array Editor Modal ── */
+    #arrayEditorModal { z-index: 600; }
+    #arrayEditorModal .modal { width: 520px; }
+    .array-editor-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .array-editor-item { display: flex; align-items: center; gap: 8px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; }
+    .array-editor-item-text { flex: 1; font-size: 13px; color: #1e293b; word-break: break-all; }
+    .array-editor-item-link { font-size: 11px; color: #6366f1; text-decoration: none; flex-shrink: 0; }
+    .array-editor-item-link:hover { text-decoration: underline; }
+    .array-editor-remove { width: 24px; height: 24px; border: none; background: none; color: #dc2626; font-size: 16px; cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0.5; transition: opacity 0.12s; }
+    .array-editor-remove:hover { opacity: 1; background: #fee2e2; }
+    .array-editor-add-row { display: flex; gap: 8px; }
+    .array-editor-add-row input { flex: 1; padding: 8px 12px; border: 1px solid #e4e4e7; border-radius: 8px; font-size: 13px; }
+    .array-editor-add-row input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+    .array-editor-empty { text-align: center; color: #a1a1aa; font-size: 13px; padding: 16px 0; }
+    /* Array field trigger button */
+    .array-field-btn { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 12px; border: 1px solid #e4e4e7; border-radius: 8px; background: white; font-size: 13px; color: #1e293b; cursor: pointer; text-align: left; transition: border-color 0.12s; min-height: 38px; }
+    .array-field-btn:hover { border-color: #a1a1aa; }
+    .array-field-btn .count-badge { background: #6366f1; color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+    .array-field-btn .preview { color: #71717a; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .array-field-btn .placeholder { color: #a1a1aa; }
     .close-btn:hover { background: #f4f4f6; color: #52525b; }
     .task-id-badge { font-size: 11px; font-weight: 700; background: #f0efff; padding: 3px 9px; border-radius: 6px; color: #5b5bd6; font-family: monospace; letter-spacing: 0.3px; }
 
@@ -341,7 +373,7 @@
 
 
     /* ── Tracker Tab ── */
-    #trackerTab { display: none; flex-direction: column; flex: 1; overflow: clip; background: white; }
+    #trackerTab { display: none; flex-direction: column; flex: 1; overflow: clip; background: white; min-height: 0; }
     #trackerTab.active { display: flex; }
     .tracker-week-hdr { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid rgba(255,255,255,0.06); padding: 5px 8px; background: #1e293b; position: relative; user-select: none; }
     .tracker-week-hdr.cur-week-hdr { background: #2a3520; }
@@ -462,6 +494,30 @@
   </div>
 </div>
 
+<!-- ══════════════════ ARRAY EDITOR MODAL ══════════════════ -->
+<div class="modal-overlay" id="arrayEditorModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="arrayEditorTitle">Edit Items</span>
+      <button class="close-btn" onclick="closeArrayEditor()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="array-editor-list" id="arrayEditorList"></div>
+      <div class="array-editor-add-row">
+        <input type="text" id="arrayEditorInput" placeholder="Add new item...">
+        <button class="btn btn-primary btn-sm" onclick="arrayEditorAddItem()">Add</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" onclick="closeArrayEditor()">Cancel</button>
+        <button class="btn btn-primary" onclick="arrayEditorSave()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ══════════════════ GANTT TAB ══════════════════ -->
 <div id="ganttTab">
   <div class="gantt-controls">
@@ -480,6 +536,9 @@
     <div class="gantt-controls-right">
 
       <label class="show-done-label">
+        <input type="checkbox" id="showAllTimeCheck" onchange="renderGantt()"> All Time
+      </label>
+      <label class="show-done-label">
         <input type="checkbox" id="showDoneCheck" onchange="renderGantt()"> Show All
       </label>
     </div>
@@ -492,6 +551,10 @@
 
 <!-- ══════════════════ TRACKER TAB ══════════════════ -->
 <div id="trackerTab">
+  <div class="gantt-controls">
+    <div class="filter-label">Quarter</div>
+    <select class="filter-select" id="trackerFQSelect" onchange="onTrackerFQChange()"></select>
+  </div>
   <div class="gantt-outer" id="trackerOuter">
     <div class="gantt-grid" id="trackerGrid"></div>
   </div>
@@ -581,7 +644,8 @@
         </div>
         <div class="form-group">
           <label>JIRA</label>
-          <input type="text" id="add-jira-link" placeholder="e.g. LIS-1234 or https://...">
+          <button type="button" class="array-field-btn" id="add-jira-btn" onclick="openArrayEditor('JIRA Links', 'add-jira-link', 'https://linkedin.atlassian.net/browse/...')"></button>
+          <input type="hidden" id="add-jira-link">
         </div>
         <div class="form-group">
           <label>Slack Channel</label>
@@ -677,7 +741,8 @@
           </div>
           <div class="form-group">
             <label>JIRA</label>
-            <input type="text" id="detail-jira-link" placeholder="e.g. LIS-1234 or https://...">
+            <button type="button" class="array-field-btn" id="detail-jira-btn" onclick="openArrayEditor('JIRA Links', 'detail-jira-link', 'https://linkedin.atlassian.net/browse/...')"></button>
+            <input type="hidden" id="detail-jira-link">
           </div>
           <div class="form-group">
             <label>Slack Channel</label>
@@ -852,7 +917,7 @@ function showTab(tab) {
     if (el) el.classList.toggle('active', t === tab);
   });
   if (tab === 'gantt') renderGantt();
-  if (tab === 'tracker') renderTracker();
+  if (tab === 'tracker') { populateTrackerFQDropdown(); renderTracker(); }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1071,6 +1136,42 @@ function setGroupBy(mode) {
 // ═══════════════════════════════════════════════════════════
 //  GANTT — VIEW RANGE
 // ═══════════════════════════════════════════════════════════
+// Count weekdays from `from` (inclusive) up to `to` (exclusive)
+function countWeekdaysRange(from, to) {
+  const days = Math.round((to - from) / 86400000);
+  if (days <= 0) return 0;
+  const fullWeeks = Math.floor(days / 7);
+  const rem = days % 7;
+  let count = fullWeeks * 5;
+  let dow = from.getDay();
+  for (let i = 0; i < rem; i++) {
+    if (dow !== 0 && dow !== 6) count++;
+    dow = (dow + 1) % 7;
+  }
+  return count;
+}
+
+// Snap a date to the nearest plotted (weekday) date
+// direction: 'forward' snaps Sat→Mon, Sun→Mon; 'back' snaps Sat→Fri, Sun→Fri
+function snapToPlotted(date, direction = 'forward') {
+  const d = new Date(date); d.setHours(0,0,0,0);
+  const dow = d.getDay();
+  if (dow !== 0 && dow !== 6) return d; // already a weekday
+  if (direction === 'back') {
+    d.setDate(d.getDate() - (dow === 0 ? 2 : 1)); // Sun→Fri, Sat→Fri
+  } else {
+    d.setDate(d.getDate() + (dow === 0 ? 1 : 2)); // Sun→Mon, Sat→Mon
+  }
+  return d;
+}
+
+// Weekday column index of a date relative to rangeStart
+function weekdayIndex(date, rangeStart) {
+  const d = new Date(date); d.setHours(0,0,0,0);
+  const s = new Date(rangeStart); s.setHours(0,0,0,0);
+  return countWeekdaysRange(s, d);
+}
+
 function getGanttRange() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
 
@@ -1080,10 +1181,16 @@ function getGanttRange() {
     const start  = new Date(focus.getFullYear(), focus.getMonth() - 6, 1);
     const end    = new Date(focus.getFullYear(), focus.getMonth() + 13, 0); // last day of month+12
     const totalDays = Math.round((end - start) / 86400000) + 1;
+    const weekdayCols = countWeekdaysRange(start, new Date(end.getTime() + 86400000));
     const label  = focus.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    return { start, end, label, unit: 'day', cols: totalDays,
+    // Current FQ bounds
+    const qMonth = today.getMonth() < 3 ? 0 : today.getMonth() < 6 ? 3 : today.getMonth() < 9 ? 6 : 9;
+    const fqStart = new Date(today.getFullYear(), qMonth, 1);
+    const fqEnd   = new Date(today.getFullYear(), qMonth + 3, 0);
+    return { start, end, label, unit: 'day', cols: weekdayCols, totalDays,
              focusMonth: focus.getMonth(), focusYear: focus.getFullYear(),
-             focusStart: focus, focusEnd: new Date(focus.getFullYear(), focus.getMonth() + 1, 0) };
+             focusStart: focus, focusEnd: new Date(focus.getFullYear(), focus.getMonth() + 1, 0),
+             fqStart, fqEnd };
   }
 
   // fq — 3 quarters back + 4 ahead = 7 quarters wide
@@ -1113,11 +1220,14 @@ function totalGridWidth(range) { return range.cols * colWidth(); }
 //  GANTT — BAR POSITIONING
 //  ldap (optional): if provided, use that assignee's personal dates
 // ═══════════════════════════════════════════════════════════
-function getBarPos(task, range, ldap = null) {
+// assigneeOrLdap: can be an assignee object {ldap, start_date, end_date} or a string (ldap)
+function getBarPos(task, range, assigneeOrLdap = null) {
   let barStart, barEnd;
 
-  if (ldap && task.assignees) {
-    const a = task.assignees.find(x => x.ldap === ldap);
+  if (assigneeOrLdap) {
+    const a = typeof assigneeOrLdap === 'string'
+      ? (task.assignees || []).find(x => x.ldap === assigneeOrLdap)
+      : assigneeOrLdap;
     if (a) {
       if (a.start_date) barStart = new Date(a.start_date + 'T00:00:00');
       if (a.end_date)   barEnd   = new Date(a.end_date   + 'T23:59:59');
@@ -1131,11 +1241,23 @@ function getBarPos(task, range, ldap = null) {
   const viewEnd   = new Date(range.end); viewEnd.setHours(23, 59, 59);
   if (barEnd < viewStart || barStart > viewEnd) return null;
 
-  const viewMs  = viewEnd - viewStart;
-  const totalW  = totalGridWidth(range);
-  const msPerPx = viewMs / totalW;
-  let left  = (barStart - viewStart) / msPerPx;
-  let right = (barEnd   - viewStart) / msPerPx;
+  const totalW = totalGridWidth(range);
+  let left, right;
+
+  if (range.unit === 'day') {
+    const s = snapToPlotted(barStart, 'forward');
+    const e = snapToPlotted(barEnd, 'back');
+    if (e < s) return null; // entirely on non-plotted days
+    const cw = colWidth();
+    left  = weekdayIndex(s, range.start) * cw;
+    right = (weekdayIndex(e, range.start) + 1) * cw;
+  } else {
+    const viewMs  = viewEnd - viewStart;
+    const msPerPx = viewMs / totalW;
+    left  = (barStart - viewStart) / msPerPx;
+    right = (barEnd   - viewStart) / msPerPx;
+  }
+
   left  = Math.max(0, left);
   right = Math.min(totalW, right);
   const width = Math.max(right - left, 18);
@@ -1148,13 +1270,22 @@ function getTodayPx(range) {
   const viewStart = new Date(range.start);
   const viewEnd   = new Date(range.end); viewEnd.setHours(23, 59, 59);
   if (now < viewStart || now > viewEnd) return null;
+  if (range.unit === 'day') {
+    const snapped = snapToPlotted(now, 'back');
+    const cw = colWidth();
+    return weekdayIndex(snapped, range.start) * cw + cw / 2;
+  }
   return (now - viewStart) / (viewEnd - viewStart) * totalGridWidth(range);
 }
 
 // Assign tasks to sub-lanes to avoid visual overlap.
-// ldap: if set, use that person's dates via getBarPos
-function layoutLane(tasks, range, ldap = null) {
-  const items = tasks.map(t => ({ task: t, pos: getBarPos(t, range, ldap) })).filter(x => x.pos);
+// entries: array of {task, assignee} or plain tasks; ldap used as fallback
+function layoutLane(entries, range, ldap = null) {
+  const items = entries.map(e => {
+    const task = e.task || e;
+    const assignee = e.assignee || null;
+    return { task, pos: getBarPos(task, range, assignee || ldap), assignee };
+  }).filter(x => x.pos);
   items.sort((a, b) => a.pos.left - b.pos.left);
   const laneEnds = [];
   items.forEach(item => {
@@ -1169,27 +1300,52 @@ function layoutLane(tasks, range, ldap = null) {
 // ═══════════════════════════════════════════════════════════
 //  GANTT — GROUPING
 // ═══════════════════════════════════════════════════════════
+function getCurrentFQStart() {
+  const now = new Date();
+  const m = now.getMonth(); // 0-11
+  const qMonth = m < 3 ? 0 : m < 6 ? 3 : m < 9 ? 6 : 9;
+  return new Date(now.getFullYear(), qMonth, 1);
+}
+
+function isCompletedBeforeCurrentFQ(task) {
+  const DONE = new Set(['100% Ramped', 'Done', 'Code Complete']);
+  if (!DONE.has(task.status)) return false;
+  if (!task.updated_at) return false;
+  return new Date(task.updated_at) < getCurrentFQStart();
+}
+
 function getGanttGroups() {
   const showAll  = document.getElementById('showDoneCheck').checked;
+  const showAllTime = document.getElementById('showAllTimeCheck').checked;
   const HIDDEN   = new Set(['100% Ramped', 'Deprioritized', 'Done', 'Code Complete', 'Unfunded']);
-  const tasks    = showAll ? allTasks : allTasks.filter(t => !HIDDEN.has(t.status));
+  let tasks = showAll ? allTasks : allTasks.filter(t => !HIDDEN.has(t.status));
+  if (!showAllTime) tasks = tasks.filter(t => !isCompletedBeforeCurrentFQ(t));
 
   if (ganttGroup === 'engineer') {
     const map = {}; team.forEach(ldap => { map[ldap] = []; });
     tasks.forEach(t => {
       (t.assignees || []).forEach(a => {
-        if (map[a.ldap] !== undefined) map[a.ldap].push(t);
-        else map[a.ldap] = [t];
+        const entry = { task: t, assignee: a };
+        if (map[a.ldap] !== undefined) map[a.ldap].push(entry);
+        else map[a.ldap] = [entry];
       });
     });
-    return team.map(ldap => ({ label: displayName(ldap), ldap, tasks: map[ldap] || [] }));
+    return team.map(ldap => ({ label: displayName(ldap), ldap, entries: map[ldap] || [] }));
   }
 
   // by project / area — OKRs only (Requests are not shown as swimlanes)
   const map = {};
   tasks.filter(t => (t.task_type || 'OKR') === 'OKR').forEach(t => { const k = t.area || 'Unassigned'; (map[k] = map[k] || []).push(t); });
   return Object.entries(map)
-    .sort(([a], [b]) => a === 'Unassigned' ? 1 : b === 'Unassigned' ? -1 : a.localeCompare(b))
+    .sort(([a], [b]) => {
+      const aOps = cleanAreaLabel(a).toLowerCase().startsWith('operations');
+      const bOps = cleanAreaLabel(b).toLowerCase().startsWith('operations');
+      if (a === 'Unassigned') return 1;
+      if (b === 'Unassigned') return -1;
+      if (aOps && !bOps) return 1;
+      if (!aOps && bOps) return -1;
+      return a.localeCompare(b);
+    })
     .map(([label, tasks]) => ({ label, tasks }));
 }
 
@@ -1203,7 +1359,8 @@ const AREA_PALETTE = {
   'TArch':            { bg: '#f0f9ff', text: '#0369a1' },
   'Career Hub':       { bg: '#f0fdf4', text: '#166534' },
 };
-function areaStyle(area) { return AREA_PALETTE[area] || { bg: '#eef1f5', text: '#475569' }; }
+function cleanAreaLabel(area) { return (area || '').replace(/\s*\[.*?\]\s*$/, ''); }
+function areaStyle(area) { return AREA_PALETTE[area] || AREA_PALETTE[cleanAreaLabel(area)] || { bg: '#eef1f5', text: '#475569' }; }
 
 // ═══════════════════════════════════════════════════════════
 //  GANTT — SHARED: time-axis header columns HTML
@@ -1213,13 +1370,18 @@ function buildHdrCols(range, today) {
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let html = '';
   if (range.unit === 'day') {
-    for (let i = 0; i < range.cols; i++) {
+    for (let i = 0; i < range.totalDays; i++) {
       const d = new Date(range.start); d.setDate(d.getDate() + i);
-      const isWknd      = d.getDay() === 0 || d.getDay() === 6;
+      if (d.getDay() === 0 || d.getDay() === 6) continue; // skip weekends
       const isTdy       = d.toDateString() === today.toDateString();
-      const isMonthBound = d.getDate() === 1 && i > 0;
-      const cls = [isTdy ? 'today-hdr' : '', isMonthBound ? 'month-bound' : ''].filter(Boolean).join(' ');
-      const topLabel = isMonthBound
+      const isMonthBound = d.getDate() === 1 || (d.getDay() === 1 && (d.getDate() === 2 || d.getDate() === 3));
+      const isActualFirst = d.getDate() <= 3 && d.getDay() === 1; // first weekday of month
+      const showMonth = d.getDate() === 1 || (d.getDate() <= 3 && d.getDay() === 1);
+      const isMonthStart = showMonth && weekdayIndex(d, range.start) > 0;
+      const outsideFQ = range.fqStart && (d < range.fqStart || d > range.fqEnd);
+      const isMonday = d.getDay() === 1;
+      const cls = [isTdy ? 'today-hdr' : '', isMonthStart ? 'month-bound' : '', outsideFQ ? 'outside-fq' : '', (isMonday && !outsideFQ) ? 'week-start' : ''].filter(Boolean).join(' ');
+      const topLabel = isMonthStart
         ? `<span class="col-top col-month-name">${MONTHS[d.getMonth()]}</span>`
         : `<span class="col-top">${d.toLocaleDateString('en-US', { weekday: 'short' }).charAt(0)}</span>`;
       html += `<div class="gantt-col-hdr ${cls}" style="width:${cw}px;min-width:${cw}px">
@@ -1252,23 +1414,25 @@ function buildColBgs(range, today) {
   const cw = colWidth();
   let colBgs = '';
   if (range.unit === 'day') {
-    // Compute current-week bounds (Mon–Sun)
+    // Compute current-week bounds (Mon–Fri)
     const dow = today.getDay(); // 0=Sun
     const weekStart = new Date(today); weekStart.setDate(today.getDate() - (dow + 6) % 7);
-    const weekEnd   = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 6);
+    const weekEnd   = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 4); // Fri
 
-    for (let i = 0; i < range.cols; i++) {
+    let col = 0;
+    for (let i = 0; i < range.totalDays; i++) {
       const d = new Date(range.start); d.setDate(d.getDate() + i);
-      const isWknd    = d.getDay() === 0 || d.getDay() === 6;
+      if (d.getDay() === 0 || d.getDay() === 6) continue; // skip weekends
       const isTdy     = d.toDateString() === today.toDateString();
       const isCurWeek = ganttView === 'monthly' && d >= weekStart && d <= weekEnd;
-      const isPast     = range.focusStart && d < range.focusStart;
-      const isCurMonth = range.focusStart && d >= range.focusStart && range.focusEnd && d <= range.focusEnd;
-      if (isPast)     colBgs += `<div class="col-bg past-bg" style="left:${i * cw}px;width:${cw}px"></div>`;
-      if (isCurMonth) colBgs += `<div class="col-bg curmonth-bg" style="left:${i * cw}px;width:${cw}px"></div>`;
-      if (isCurWeek)  colBgs += `<div class="col-bg curweek-bg" style="left:${i * cw}px;width:${cw}px"></div>`;
-      if (isWknd)     colBgs += `<div class="col-bg wknd-bg" style="left:${i * cw}px;width:${cw}px"></div>`;
-      if (isTdy)      colBgs += `<div class="col-bg today-bg" style="left:${i * cw}px;width:${cw}px"></div>`;
+      const outsideFQ = range.fqStart && (d < range.fqStart || d > range.fqEnd);
+      const insideFQ  = range.fqStart && d >= range.fqStart && d <= range.fqEnd;
+      const isMonday  = d.getDay() === 1;
+      if (outsideFQ)  colBgs += `<div class="col-bg outside-fq-bg" style="left:${col * cw}px;width:${cw}px"></div>`;
+      if (insideFQ)   colBgs += `<div class="col-bg curfq-bg" style="left:${col * cw}px;width:${cw}px"></div>`;
+      if (isCurWeek)  colBgs += `<div class="col-bg curweek-bg" style="left:${col * cw}px;width:${cw}px"></div>`;
+      if (isTdy)      colBgs += `<div class="col-bg today-bg" style="left:${col * cw}px;width:${cw}px"></div>`;
+      col++;
     }
   }
   return colBgs;
@@ -1277,18 +1441,40 @@ function buildColBgs(range, today) {
 // ═══════════════════════════════════════════════════════════
 //  GANTT — SHARED: single bar HTML
 // ═══════════════════════════════════════════════════════════
+// Area-based bar color overrides (stripe hints in area name)
+const AREA_BAR_COLOR = {
+  'chrome-stripe': { base: '#f0d060', stripe: '#c89a10' },  // chrome yellow
+  'green-stripe':  { base: '#86efac', stripe: '#2f9e55' },  // light green
+};
+function getAreaStripe(task) {
+  const areaMatch = (task.area || '').match(/\[(.+?)\]/);
+  return areaMatch && AREA_BAR_COLOR[areaMatch[1]] ? AREA_BAR_COLOR[areaMatch[1]] : null;
+}
+function getBarColor(task) {
+  const stripe = getAreaStripe(task);
+  if (stripe) return stripe.base;
+  const sc = STATUS_COLOR[task.status];
+  return sc ? sc.bg : HEALTH_COLOR[getHealth(task)];
+}
+
+function isStripedArea(task) { return /\[.+-stripe\]/.test(task.area || ''); }
+
 function buildBar(task, pos, top, barText, isPrimary = false) {
-  const sc     = STATUS_COLOR[task.status];
-  const color  = sc ? sc.bg : HEALTH_COLOR[getHealth(task)];
+  const color  = getBarColor(task);
+  const stripe = getAreaStripe(task);
+  const bg = stripe
+    ? `repeating-linear-gradient(-45deg, ${stripe.base} 0px, ${stripe.base} 4px, ${stripe.stripe} 4px, ${stripe.stripe} 8px)`
+    : color;
+  const barAlign = stripe ? 'justify-content:center;' : '';
   const narrow = pos.width < 40;
   const poc    = isPrimary ? '<span class="bar-poc" style="color:#fbbf24;text-shadow:0 1px 2px rgba(0,0,0,0.3)">★</span>' : '';
   return `<div class="gantt-bar"
     data-id="${task.id}"
-    style="left:${pos.left}px;width:${pos.width}px;top:${top}px;height:${BAR_H}px;background:${color}"
+    style="left:${pos.left}px;width:${pos.width}px;top:${top}px;height:${BAR_H}px;background:${bg};${barAlign}"
     onmouseenter="showHoverCard(event,'${task.id}')"
     onmouseleave="scheduleHideCard()"
     onclick="openDetailModal('${task.id}')">
-    ${narrow ? '' : `${poc}<span class="bar-label">${esc(barText)}</span>`}
+    ${narrow ? '' : `${poc}<span class="bar-label" ${stripe ? 'style="font-weight:800;text-transform:uppercase;letter-spacing:0.5px;text-shadow:0 1px 3px rgba(0,0,0,0.3)"' : ''}>${esc(barText)}</span>`}
     ${task.priority === 'P0' ? '<span class="bar-p0-pip"></span>' : ''}
   </div>`;
 }
@@ -1316,10 +1502,11 @@ function renderGantt() {
     headerHtml = `
       <div class="gantt-hdr-pillar"><span class="gantt-hdr-pill">Pillar</span></div>
       <div class="gantt-hdr-initiative"><span class="gantt-hdr-pill">Initiative</span></div>
-      <div class="gantt-hdr-status is-last-sticky"><span class="gantt-hdr-pill">Status</span></div>
+      <div class="gantt-hdr-status"><span class="gantt-hdr-pill">Status</span></div>
+      <div class="gantt-hdr-links is-last-sticky"><span class="gantt-hdr-pill">Links</span></div>
       <div class="gantt-hdr-cols">${hdrCols}</div>`;
 
-    const allGroups     = getGanttGroups();
+    const allGroups     = getGanttGroups().filter(g => !/\[.+-stripe\]/.test(g.label));
     const activeGroups       = allGroups.map(g => ({ ...g, tasks: g.tasks.filter(t => t.status !== 'Deprioritized' && t.status !== '100% Ramped') })).filter(g => g.tasks.length);
     const deferredTasks      = allGroups.flatMap(g => g.tasks.filter(t => t.status === 'Deprioritized'));
     const completedTasks     = allGroups.flatMap(g => g.tasks.filter(t => t.status === '100% Ramped'));
@@ -1341,7 +1528,7 @@ function renderGantt() {
           // Lane tracks (rounded rectangles behind bars)
           let barsHtml = '';
           assignees.forEach((a, ai) => {
-            const pos = getBarPos(task, range, a.ldap);
+            const pos = getBarPos(task, range, a);
             if (!pos) return;
             const top = LANE_PAD_V + ai * (BAR_H + BAR_GAP);
             barsHtml += buildBar(task, pos, top, displayName(a.ldap), a.is_primary === 1);
@@ -1350,18 +1537,25 @@ function renderGantt() {
           const pillBg   = dimmed ? '#eef0f2' : sc.bg;
           const pillText = dimmed ? '#b0b7c3'  : sc.text;
           const pillarHtml = `<div class="gantt-pillar" style="min-height:${rowH}px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}">
-            ${isFirst ? `<span class="area-dot" style="background:${dimmed ? '#c8cfd8' : style.text}"></span>${esc(group.label)}` : ''}
+            ${isFirst ? `<span class="area-dot" style="background:${dimmed ? '#c8cfd8' : style.text}"></span>${esc(cleanAreaLabel(group.label))}` : ''}
           </div>`;
           const initiativeHtml = `<div class="gantt-initiative" style="min-height:${rowH}px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}" onclick="openDetailModal('${task.id}')" title="Click to view details">
             <span>${esc(task.title)}</span>
           </div>`;
-          const statusHtml = `<div class="gantt-status is-last-sticky" style="min-height:${rowH}px;background:${rowBg}">
+          const statusHtml = `<div class="gantt-status" style="min-height:${rowH}px;background:${rowBg}">
             <span class="gantt-status-pill" style="background:${pillBg};color:${pillText}" title="${esc(task.status)}">${esc(task.status)}</span>
           </div>`;
+          const jiraLinks = (task.jira_links || []).map(link => {
+            const id = (link.match(/\/([A-Z]+-\d+)/) || [])[1] || 'Jira';
+            return `<a href="${esc(link)}" target="_blank" title="${esc(link)}">${esc(id)}</a>`;
+          }).join(' ');
+          const slackLink = task.slack_channel ? `<a href="${esc(task.slack_channel)}" target="_blank" title="${esc(task.slack_channel)}">Slack</a>` : '';
+          const linksHtml = `<div class="gantt-links is-last-sticky" style="min-height:${rowH}px;background:${rowBg}">${jiraLinks}${slackLink}</div>`;
           html += `<div class="gantt-row${isLast ? ' area-last' : ''}" style="min-height:${rowH}px;background:${rowBg}">
             ${pillarHtml}
             ${initiativeHtml}
             ${statusHtml}
+            ${linksHtml}
             <div class="gantt-bars" style="width:${totalW}px;min-height:${rowH}px${dimmed ? ';opacity:0.5' : ''}">
               ${colBgs}${todayLine}${barsHtml}
             </div>
@@ -1384,7 +1578,8 @@ function renderGantt() {
           <div class="gantt-initiative" style="min-height:36px;background:${rowBg};cursor:default;align-items:center">
             <div style="height:1px;flex:1;background:${lineColor};margin:0 8px"></div>
           </div>
-          <div class="gantt-status is-last-sticky" style="min-height:36px;background:${rowBg}"></div>
+          <div class="gantt-status" style="min-height:36px;background:${rowBg}"></div>
+          <div class="gantt-links is-last-sticky" style="min-height:36px;background:${rowBg}"></div>
           <div class="gantt-bars" style="width:${totalW}px;min-height:36px;background:${rowBg};display:flex;align-items:center">
             <div style="height:1px;width:100%;background:${lineColor}"></div>
           </div>
@@ -1422,27 +1617,29 @@ function renderGantt() {
 
     groups.forEach(group => {
       // Split OKRs and Requests
-      const okrTasks = group.tasks.filter(t => (t.task_type || 'OKR') === 'OKR');
-      const reqTasks = group.tasks.filter(t => t.task_type === 'Request');
+      const entries = group.entries || [];
+      const okrEntries = entries.filter(e => (e.task.task_type || 'OKR') === 'OKR');
+      const reqEntries = entries.filter(e => e.task.task_type === 'Request');
 
       // Layout only OKR bars in sub-lanes
-      const { items, numSubLanes } = layoutLane(okrTasks, range, group.ldap);
+      const { items, numSubLanes } = layoutLane(okrEntries, range, group.ldap);
       const rowH   = LANE_PAD_V * 2 + numSubLanes * (BAR_H + BAR_GAP) - BAR_GAP;
       const colBgs = buildColBgs(range, today);
       const rowBg  = engRowIdx % 2 === 0 ? '#ffffff' : '#eef1f5';
       engRowIdx++;
-      const noDates = okrTasks.filter(t => !getBarPos(t, range, group.ldap)).length;
+      const noDates = okrEntries.filter(e => !getBarPos(e.task, range, e.assignee)).length;
 
       // OKR bars
       let barsHtml = '';
-      items.forEach(({ task, pos, subLane }) => {
+      items.forEach(({ task, pos, subLane, assignee }) => {
         const top       = LANE_PAD_V + subLane * (BAR_H + BAR_GAP);
         const barLabel  = task.title.length > 50 ? task.title.slice(0, 50) + '…' : task.title;
-        const isPrimary = (task.assignees || []).some(a => a.ldap === group.ldap && a.is_primary === 1);
+        const isPrimary = assignee ? assignee.is_primary === 1 : (task.assignees || []).some(a => a.ldap === group.ldap && a.is_primary === 1);
         barsHtml += buildBar(task, pos, top, barLabel, isPrimary);
       });
 
       // Request pins — placed at due_date position, colored to match bar
+      const reqTasks = reqEntries.map(e => e.task);
       reqTasks.forEach(task => {
         const dueDateStr = task.due_date || task.eta;
         if (!dueDateStr) return;
@@ -1451,9 +1648,15 @@ function renderGantt() {
         const viewEnd   = new Date(range.end); viewEnd.setHours(23, 59, 59);
         if (dueDate < viewStart || dueDate > viewEnd) return;
         const totalW = totalGridWidth(range);
-        const duePx  = Math.min((dueDate - viewStart) / (viewEnd - viewStart) * totalW, totalW - 1);
-        const sc     = STATUS_COLOR[task.status];
-        const color  = sc ? sc.bg : HEALTH_COLOR[getHealth(task)];
+        let duePx;
+        if (range.unit === 'day') {
+          const cw = colWidth();
+          const snappedDue = snapToPlotted(dueDate, 'back');
+          duePx = Math.min(weekdayIndex(snappedDue, range.start) * cw + cw / 2, totalW - 1);
+        } else {
+          duePx = Math.min((dueDate - viewStart) / (viewEnd - viewStart) * totalW, totalW - 1);
+        }
+        const color  = getBarColor(task);
         barsHtml += `<div class="gantt-req-pin"
           data-id="${task.id}"
           style="left:${duePx}px;top:4px;background:${color};box-shadow:0 2px 6px ${color}99"
@@ -1470,7 +1673,7 @@ function renderGantt() {
       rowsHtml += `<div class="gantt-row" style="min-height:${rowH}px;background:${rowBg}">
         <div class="gantt-label is-last-sticky" style="min-height:${rowH}px;background:${rowBg}">
           <div class="gantt-label-name">${esc(group.label)}</div>
-          <div class="gantt-label-meta" style="display:flex;align-items:center;gap:4px">${okrTasks.length} OKR${okrTasks.length !== 1 ? 's' : ''}${reqCount ? ` · <span class="type-req" style="background:${reqTasks.every(r => r.status === 'Done') ? '#16a34a' : '#dc2626'};display:inline-block;flex-shrink:0"></span><span>${reqCount} req</span>` : ''}</div>
+          <div class="gantt-label-meta" style="display:flex;align-items:center;gap:4px">${new Set(okrEntries.map(e => e.task.id)).size} OKR${new Set(okrEntries.map(e => e.task.id)).size !== 1 ? 's' : ''}${reqCount ? ` · <span class="type-req" style="background:${reqTasks.every(r => r.status === 'Done') ? '#16a34a' : '#dc2626'};display:inline-block;flex-shrink:0"></span><span>${reqCount} req</span>` : ''}</div>
           ${noDatesHtml}
         </div>
         <div class="gantt-bars" style="width:${totalW}px;min-height:${rowH}px">
@@ -1509,9 +1712,14 @@ function ganttGoToday() {
 function ganttScrollToToday() {
   const range    = getGanttRange();
   const cw       = colWidth();
-  const msPerCol = range.unit === 'week' ? 7 * 86400000 : 86400000;
   const anchor   = range.focusStart || range.start;
-  const anchorPx = Math.max(0, ((anchor - range.start) / msPerCol) * cw);
+  let anchorPx;
+  if (range.unit === 'day') {
+    anchorPx = weekdayIndex(anchor, range.start) * cw;
+  } else {
+    const msPerCol = 7 * 86400000;
+    anchorPx = Math.max(0, ((anchor - range.start) / msPerCol) * cw);
+  }
   const outer    = document.getElementById('ganttOuter');
   if (!outer) return;
   void outer.offsetWidth; // force layout reflow so scrollWidth is current
@@ -1600,10 +1808,100 @@ document.getElementById('hoverCard').addEventListener('mouseenter', () => clearT
 document.getElementById('hoverCard').addEventListener('mouseleave', scheduleHideCard);
 
 // ═══════════════════════════════════════════════════════════
+//  ARRAY EDITOR — reusable modal for editing array fields
+// ═══════════════════════════════════════════════════════════
+let _arrayEditorState = { targetId: null, items: [], placeholder: '' };
+
+function openArrayEditor(title, targetId, placeholder) {
+  const hidden = document.getElementById(targetId);
+  let items = [];
+  try { items = JSON.parse(hidden.value); } catch(e) {}
+  if (!Array.isArray(items)) items = hidden.value ? [hidden.value] : [];
+  _arrayEditorState = { targetId, items: [...items], placeholder: placeholder || 'Add new item...' };
+  document.getElementById('arrayEditorTitle').textContent = title;
+  document.getElementById('arrayEditorInput').placeholder = placeholder || 'Add new item...';
+  _arrayEditorRender();
+  document.getElementById('arrayEditorModal').classList.add('open');
+  setTimeout(() => document.getElementById('arrayEditorInput').focus(), 100);
+}
+
+function _arrayEditorRender() {
+  const list = document.getElementById('arrayEditorList');
+  const items = _arrayEditorState.items;
+  if (!items.length) {
+    list.innerHTML = '<div class="array-editor-empty">No items yet</div>';
+    return;
+  }
+  list.innerHTML = items.map((item, i) => {
+    const isUrl = item.startsWith('http');
+    const label = isUrl ? ((item.match(/\/([A-Z]+-\d+)/) || [])[1] || item) : item;
+    return `<div class="array-editor-item">
+      <span class="array-editor-item-text">${esc(label)}</span>
+      ${isUrl ? `<a href="${esc(item)}" target="_blank" class="array-editor-item-link">open</a>` : ''}
+      <button class="array-editor-remove" onclick="_arrayEditorRemove(${i})" title="Remove">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function _arrayEditorRemove(idx) {
+  _arrayEditorState.items.splice(idx, 1);
+  _arrayEditorRender();
+}
+
+function arrayEditorAddItem() {
+  const input = document.getElementById('arrayEditorInput');
+  const val = input.value.trim();
+  if (!val) return;
+  _arrayEditorState.items.push(val);
+  input.value = '';
+  _arrayEditorRender();
+  input.focus();
+}
+
+function arrayEditorSave() {
+  const hidden = document.getElementById(_arrayEditorState.targetId);
+  hidden.value = JSON.stringify(_arrayEditorState.items);
+  _updateArrayFieldBtn(_arrayEditorState.targetId);
+  closeArrayEditor();
+}
+
+function closeArrayEditor() {
+  document.getElementById('arrayEditorModal').classList.remove('open');
+}
+
+// Update the visible button to reflect current array state
+function _updateArrayFieldBtn(hiddenId) {
+  const btn = document.getElementById(hiddenId.replace('-link', '-btn').replace('-field', '-btn'));
+  if (!btn) return;
+  let items = [];
+  try { items = JSON.parse(document.getElementById(hiddenId).value); } catch(e) {}
+  if (!Array.isArray(items)) items = [];
+  if (items.length === 0) {
+    btn.innerHTML = '<span class="placeholder">Click to add...</span>';
+  } else {
+    const previews = items.map(item => {
+      const isUrl = item.startsWith('http');
+      return isUrl ? ((item.match(/\/([A-Z]+-\d+)/) || [])[1] || 'link') : item;
+    }).join(', ');
+    btn.innerHTML = `<span class="count-badge">${items.length}</span><span class="preview">${esc(previews)}</span>`;
+  }
+}
+
+// Enter key in array editor input adds item
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('arrayEditorModal').classList.contains('open') && document.activeElement.id === 'arrayEditorInput') {
+    e.preventDefault();
+    arrayEditorAddItem();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════
 //  MODALS
 // ═══════════════════════════════════════════════════════════
 function openAddModal() {
-  ['add-title', 'add-requestor', 'add-area', 'add-note', 'add-prd-link', 'add-jira-link', 'add-slack-channel', 'add-details'].forEach(id => { document.getElementById(id).value = ''; });
+  ['add-title', 'add-requestor', 'add-area', 'add-note', 'add-prd-link', 'add-slack-channel', 'add-details'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('add-jira-link').value = '[]';
+  _updateArrayFieldBtn('add-jira-link');
   document.getElementById('add-priority').value   = 'P1';
   document.getElementById('add-task-type').value  = 'OKR';
   onTypeChange('add'); // reset status options for OKR
@@ -1632,7 +1930,8 @@ async function openDetailModal(taskId) {
   document.getElementById('detail-due-date').value   = task.due_date   || '';
   document.getElementById('detail-eta').value        = task.eta        || '';
   document.getElementById('detail-prd-link').value   = task.prd_link   || '';
-  document.getElementById('detail-jira-link').value  = task.jira_link  || '';
+  document.getElementById('detail-jira-link').value  = JSON.stringify(task.jira_links || []);
+  _updateArrayFieldBtn('detail-jira-link');
   document.getElementById('detail-slack-channel').value = task.slack_channel || '';
   document.getElementById('detail-details').value    = task.details    || '';
 
@@ -1641,11 +1940,12 @@ async function openDetailModal(taskId) {
   const linksSection = document.getElementById('detail-links-section');
   linksRow.innerHTML = '';
   if (task.prd_link) linksRow.innerHTML += `<a href="${esc(task.prd_link)}" target="_blank" class="btn btn-ghost btn-sm">📄 PRD</a>`;
-  if (task.jira_link) {
-    const jiraHref = task.jira_link.startsWith('http') ? task.jira_link : `https://jira.example.com/browse/${task.jira_link}`;
-    linksRow.innerHTML += `<a href="${esc(jiraHref)}" target="_blank" class="btn btn-ghost btn-sm">🎫 ${esc(task.jira_link)}</a>`;
-  }
-  linksSection.style.display = (task.prd_link || task.jira_link) ? '' : 'none';
+  (task.jira_links || []).forEach(link => {
+    const jiraHref = link.startsWith('http') ? link : `https://linkedin.atlassian.net/browse/${link}`;
+    const jiraId = (link.match(/\/([A-Z]+-\d+)/) || [])[1] || link;
+    linksRow.innerHTML += `<a href="${esc(jiraHref)}" target="_blank" class="btn btn-ghost btn-sm">🎫 ${esc(jiraId)}</a>`;
+  });
+  linksSection.style.display = (task.prd_link || (task.jira_links || []).length) ? '' : 'none';
   document.getElementById('detail-new-note').value   = '';
 
   // Render assignee rows from task.assignees
@@ -1730,7 +2030,7 @@ async function submitAddTask() {
     due_date,
     eta:        document.getElementById('add-eta').value,
     prd_link:   document.getElementById('add-prd-link').value.trim()  || null,
-    jira_link:  document.getElementById('add-jira-link').value.trim() || null,
+    jira_link:  (() => { try { return JSON.parse(document.getElementById('add-jira-link').value); } catch(e) { return []; } })(),
     slack_channel: document.getElementById('add-slack-channel').value.trim() || null,
     details:    document.getElementById('add-details').value.trim()   || null,
     assignees:  enriched,
@@ -1776,7 +2076,7 @@ async function submitEditTask() {
     due_date,
     eta:        document.getElementById('detail-eta').value,
     prd_link:   document.getElementById('detail-prd-link').value.trim()  || null,
-    jira_link:  document.getElementById('detail-jira-link').value.trim() || null,
+    jira_link:  (() => { try { return JSON.parse(document.getElementById('detail-jira-link').value); } catch(e) { return []; } })(),
     slack_channel: document.getElementById('detail-slack-channel').value.trim() || null,
     details:    document.getElementById('detail-details').value.trim()   || null,
     assignees:  enriched,
@@ -1874,28 +2174,82 @@ function toast(msg, type = '') {
 let trackerColWidths = [];   // per-column widths, persists across re-renders
 let trackerEditState = null; // { taskId, weekStart: Date }
 
+// ── Tracker FQ state & utilities ─────────────────────────
+let selectedTrackerFQ = null; // { fy, q } — null means "current"
+
+function getLinkedInFQ(date) {
+  const m = date.getMonth(), y = date.getFullYear();
+  if (m >= 6) return { fy: y + 1, q: m < 9 ? 1 : 2 }; // Jul-Dec → next FY
+  return { fy: y, q: m < 3 ? 3 : 4 }; // Jan-Jun → same FY
+}
+
+function fqToDateRange(fy, q) {
+  let year, startMonth;
+  switch (q) {
+    case 1: year = fy - 1; startMonth = 6; break;
+    case 2: year = fy - 1; startMonth = 9; break;
+    case 3: year = fy;     startMonth = 0; break;
+    case 4: year = fy;     startMonth = 3; break;
+  }
+  return { start: new Date(year, startMonth, 1), end: new Date(year, startMonth + 3, 0) };
+}
+
+function fqLabel(fy, q) { return `FY${String(fy).slice(-2)}Q${q}`; }
+
+function getTrackerFQOptions() {
+  const cur = getLinkedInFQ(new Date());
+  const options = [];
+  for (let offset = -3; offset <= 0; offset++) {
+    let totalQ = (cur.q - 1) + offset;
+    let fy = cur.fy + Math.floor(totalQ / 4);
+    let q = ((totalQ % 4) + 4) % 4 + 1;
+    options.push({ fy, q, label: fqLabel(fy, q), isCurrent: offset === 0 });
+  }
+  return options;
+}
+
+function populateTrackerFQDropdown() {
+  const select = document.getElementById('trackerFQSelect');
+  const options = getTrackerFQOptions();
+  select.innerHTML = options.map(opt =>
+    `<option value="${opt.fy}-${opt.q}" ${opt.isCurrent ? 'selected' : ''}>${opt.label}</option>`
+  ).join('');
+}
+
+function onTrackerFQChange() {
+  const [fy, q] = document.getElementById('trackerFQSelect').value.split('-').map(Number);
+  selectedTrackerFQ = { fy, q };
+  renderTracker();
+}
+
 function getTrackerWeeks() {
   const today = new Date(); today.setHours(0,0,0,0);
-  const dow = today.getDay();
-  const curWeekStart = new Date(today);
-  curWeekStart.setDate(today.getDate() - (dow + 3) % 7);
+  if (!selectedTrackerFQ) selectedTrackerFQ = getLinkedInFQ(today);
+  const { start: qtrStart, end: qtrEnd } = fqToDateRange(selectedTrackerFQ.fy, selectedTrackerFQ.q);
 
-  // Start from the Thursday on or before the current quarter start
-  const qtrMonth = Math.floor(today.getMonth() / 3) * 3;
-  const qtrStart = new Date(today.getFullYear(), qtrMonth, 1);
+  // Thursday-based weeks: find Thursday on or before quarter start
   const qd = qtrStart.getDay();
   const startWeek = new Date(qtrStart);
   startWeek.setDate(qtrStart.getDate() - (qd + 3) % 7);
   startWeek.setHours(0,0,0,0);
 
-  // If today is already Thursday use it; otherwise advance to the next Thursday
-  const nextWeekStart = new Date(curWeekStart);
-  if (dow !== 4) nextWeekStart.setDate(curWeekStart.getDate() + 7);
+  // Current week Thursday
+  const dow = today.getDay();
+  const curWeekStart = new Date(today);
+  curWeekStart.setDate(today.getDate() - (dow + 3) % 7);
+  curWeekStart.setHours(0,0,0,0);
+
+  // End boundary: whichever is earlier — end of quarter or current week
+  const ed = qtrEnd.getDay();
+  const qtrLastWeek = new Date(qtrEnd);
+  qtrLastWeek.setDate(qtrEnd.getDate() - (ed + 3) % 7);
+  qtrLastWeek.setHours(0,0,0,0);
+  const endWeek = curWeekStart < qtrLastWeek ? curWeekStart : qtrLastWeek;
 
   const weeks = [];
   const d = new Date(startWeek);
-  while (d <= nextWeekStart) { weeks.push(new Date(d)); d.setDate(d.getDate() + 7); }
-  return { weeks, curWeekStart: nextWeekStart };
+  while (d <= endWeek) { weeks.push(new Date(d)); d.setDate(d.getDate() + 7); }
+  return { weeks, curWeekStart };
 }
 
 
@@ -1931,13 +2285,23 @@ function renderTracker() {
     <div class="gantt-hdr-pillar"><span class="gantt-hdr-pill">Pillar</span></div>
     <div class="gantt-hdr-initiative"><span class="gantt-hdr-pill">Initiative</span></div>
     <div class="gantt-hdr-status"><span class="gantt-hdr-pill">Status</span></div>
+    <div class="gantt-hdr-links"><span class="gantt-hdr-pill">Links</span></div>
     <div class="gantt-hdr-assignees is-last-sticky"><span class="gantt-hdr-pill">Assignees</span></div>
     ${hdrWeekCols}`;
 
-  const COMPLETED     = new Set(['100% Ramped']);
+  const COMPLETED     = new Set(['100% Ramped', 'Done', 'Code Complete']);
   const DEPRIORITIZED = new Set(['Deprioritized']);
+  const { start: fqStartDate, end: fqEndDate } = fqToDateRange(selectedTrackerFQ.fy, selectedTrackerFQ.q);
+  function belongsToFQ(t) {
+    // Task started on or before the end of this FQ
+    const taskStart = new Date(t.start_date || t.created_at);
+    if (taskStart > fqEndDate) return false;
+    // If completed, only show if completed during or after this FQ
+    if (COMPLETED.has(t.status) && t.updated_at && new Date(t.updated_at) < fqStartDate) return false;
+    return true;
+  }
   // Tracker shows OKRs only — Requests are tracked via pins on the Engineer Gantt
-  const okrTasks       = allTasks.filter(t => (t.task_type || 'OKR') === 'OKR');
+  const okrTasks       = allTasks.filter(t => (t.task_type || 'OKR') === 'OKR' && belongsToFQ(t));
   const activeTasks    = okrTasks.filter(t => !COMPLETED.has(t.status) && !DEPRIORITIZED.has(t.status));
   const completedTasks = okrTasks.filter(t => COMPLETED.has(t.status));
   const deferredTasks  = okrTasks.filter(t => DEPRIORITIZED.has(t.status));
@@ -1978,22 +2342,28 @@ function renderTracker() {
           weekCellsHtml += `<div class="tracker-week-cell${isCur ? ' cur-week' : ''}" data-col-idx="${ci}" style="width:${colW}px;min-width:${colW}px;background:${cellBg}" onclick="openTrackerCellEditor('${task.id}','${weekIso}',this)">${cellContent}</div>`;
         });
 
-        const sortedAssignees = [...(task.assignees || [])].sort((a, b) => b.is_primary - a.is_primary);
-        const assigneeHtml = sortedAssignees.length
-          ? sortedAssignees.map(a =>
+        const seen = new Set();
+        const uniqueAssignees = [...(task.assignees || [])].sort((a, b) => b.is_primary - a.is_primary).filter(a => { if (seen.has(a.ldap)) return false; seen.add(a.ldap); return true; });
+        const assigneeHtml = uniqueAssignees.length
+          ? uniqueAssignees.map(a =>
               `<div class="gantt-assignees-name">${a.is_primary ? '<span class="gantt-assignees-star">★</span>' : '<span class="gantt-assignees-star" style="visibility:hidden">★</span>'}${esc(displayName(a.ldap))}</div>`
             ).join('')
           : `<span style="color:#94a3b8;font-size:12px">—</span>`;
 
         html += `<div class="gantt-row${isLast ? ' area-last' : ''}" style="background:${rowBg}">
           <div class="gantt-pillar" style="min-height:52px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}">
-            ${isFirst ? `<span class="area-dot" style="background:${dimmed ? '#c8cfd8' : style.text}"></span>${esc(group.label)}` : ''}
+            ${isFirst ? `<span class="area-dot" style="background:${dimmed ? '#c8cfd8' : style.text}"></span>${esc(cleanAreaLabel(group.label))}` : ''}
           </div>
           <div class="gantt-initiative" style="min-height:52px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}" onclick="openDetailModal('${task.id}')" title="Click to view details">
             <span>${esc(task.title)}</span>
           </div>
           <div class="gantt-status" style="min-height:52px;background:${rowBg}">
             <span class="gantt-status-pill" style="background:${pillBg};color:${pillText}" title="${esc(task.status)}">${esc(task.status)}</span>
+          </div>
+          <div class="gantt-links" style="min-height:52px;background:${rowBg}">
+            ${(task.jira_links || []).map(link => { const id = (link.match(/\/([A-Z]+-\d+)/) || [])[1] || 'Jira'; return `<a href="${esc(link)}" target="_blank" title="${esc(link)}">${esc(id)}</a>`; }).join('')}
+            ${task.slack_channel ? `<a href="${esc(task.slack_channel)}" target="_blank" title="${esc(task.slack_channel)}">Slack</a>` : ''}
+            ${task.prd_link ? `<a href="${esc(task.prd_link)}" target="_blank" title="${esc(task.prd_link)}">PRD</a>` : ''}
           </div>
           <div class="gantt-assignees is-last-sticky" style="min-height:52px;background:${rowBg}${dimmed ? ';opacity:0.5' : ''}">
             ${assigneeHtml}
@@ -2017,6 +2387,7 @@ function renderTracker() {
         <div style="height:1px;flex:1;background:${lineColor};margin:0 8px"></div>
       </div>
       <div class="gantt-status" style="min-height:36px;background:${rowBg}"></div>
+      <div class="gantt-links" style="min-height:36px;background:${rowBg}"></div>
       <div class="gantt-assignees is-last-sticky" style="min-height:36px;background:${rowBg}"></div>
       ${spacers}
     </div>`;

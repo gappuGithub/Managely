@@ -47,8 +47,7 @@ db.exec(`
     start_date TEXT,
     end_date   TEXT,
     is_primary INTEGER NOT NULL DEFAULT 0,
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-    UNIQUE(task_id, ldap)
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
   );
 
   CREATE TABLE IF NOT EXISTS task_updates (
@@ -86,6 +85,29 @@ try { db.exec('ALTER TABLE task_updates ADD COLUMN status TEXT'); } catch(e) {}
 try { db.exec('ALTER TABLE task_updates ADD COLUMN is_auto INTEGER DEFAULT 0'); } catch(e) {}
 try { db.exec("ALTER TABLE task_updates ADD COLUMN source TEXT DEFAULT 'web'"); } catch(e) {}
 try { db.exec('ALTER TABLE task_updates ADD COLUMN author TEXT'); } catch(e) {}
+
+// ── Drop UNIQUE(task_id, ldap) so the same person can have multiple date ranges
+try {
+  const hasUnique = db.prepare(
+    "SELECT sql FROM sqlite_master WHERE type='table' AND name='task_assignees'"
+  ).get();
+  if (hasUnique && hasUnique.sql.includes('UNIQUE')) {
+    db.exec(`
+      CREATE TABLE task_assignees_new (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id    TEXT NOT NULL,
+        ldap       TEXT NOT NULL,
+        start_date TEXT,
+        end_date   TEXT,
+        is_primary INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+      );
+      INSERT INTO task_assignees_new SELECT * FROM task_assignees;
+      DROP TABLE task_assignees;
+      ALTER TABLE task_assignees_new RENAME TO task_assignees;
+    `);
+  }
+} catch(e) {}
 
 // ── Status migration (old → new enum) ────────────────────────────────────────
 const STATUS_MIGRATIONS = { 'Open': 'On Track', 'In Progress': 'On Track', 'Deferred': 'Deprioritized', 'Done': '100% Ramped', 'Complete': '100% Ramped' };
@@ -138,12 +160,25 @@ function getAssignees(taskId) {
   ).all(taskId);
 }
 
+// jira_link is stored as JSON array string; legacy single strings are normalized
+function parseJiraLinks(raw) {
+  if (!raw) return [];
+  try { const arr = JSON.parse(raw); if (Array.isArray(arr)) return arr; } catch(e) {}
+  return [raw]; // legacy single string
+}
+function serializeJiraLinks(input) {
+  if (!input) return null;
+  const arr = Array.isArray(input) ? input.filter(Boolean) : [input].filter(Boolean);
+  return arr.length ? JSON.stringify(arr) : null;
+}
+
 function hydrateTask(task) {
   const assignees  = getAssignees(task.id);
   const primary    = assignees.find(a => a.is_primary);
   const coAssignees = assignees.filter(a => !a.is_primary);
   return {
     ...task,
+    jira_links: parseJiraLinks(task.jira_link),
     assignees,
     // Backwards-compat computed fields for board table / hover card
     assignee:     primary ? primary.ldap : null,
@@ -210,6 +245,7 @@ app.get('/api/tasks', (req, res) => {
     const coAssignees = assignees.filter(a => !a.is_primary);
     return {
       ...task,
+      jira_links: parseJiraLinks(task.jira_link),
       assignees,
       assignee:     primary ? primary.ldap : null,
       co_assignees: coAssignees.length ? coAssignees.map(a => a.ldap).join(', ') : null,
@@ -256,7 +292,7 @@ app.post('/api/tasks', (req, res) => {
     status || 'Not Started', priority || 'P1',
     eta || null, due_date || null, start_date || null,
     area ? area.trim() : null, total_effort || null,
-    safeType, prd_link || null, jira_link || null, details || null, slack_channel || null,
+    safeType, prd_link || null, serializeJiraLinks(jira_link), details || null, slack_channel || null,
     now, now
   );
 
@@ -324,7 +360,7 @@ app.put('/api/tasks/:id', (req, res) => {
     total_effort !== undefined ? (total_effort || null) : existing.total_effort,
     safeType ?? existing.task_type ?? 'OKR',
     prd_link     !== undefined ? (prd_link  || null) : existing.prd_link,
-    jira_link    !== undefined ? (jira_link || null) : existing.jira_link,
+    jira_link    !== undefined ? serializeJiraLinks(jira_link) : existing.jira_link,
     slack_channel !== undefined ? (slack_channel || null) : existing.slack_channel,
     details      !== undefined ? (details   || null) : existing.details,
     now,
@@ -441,6 +477,7 @@ app.get('/api/backup', (req, res) => {
       const coAssignees = assignees.filter(a => !a.is_primary);
       return {
         ...task,
+        jira_links: parseJiraLinks(task.jira_link),
         assignees,
         assignee:     primary ? primary.ldap : null,
         co_assignees: coAssignees.length ? coAssignees.map(a => a.ldap).join(', ') : null,
