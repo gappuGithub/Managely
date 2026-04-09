@@ -382,7 +382,8 @@
     .tracker-week-cell { flex-shrink: 0; border-right: 1px solid #f3f4f6; padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; min-height: 52px; cursor: pointer; transition: background 0.1s; }
     .tracker-week-cell:hover { filter: brightness(0.96); }
     .tracker-week-cell.cur-week { background: #fefce8 !important; }
-    .tracker-cell-note { font-size: 12px; font-weight: 500; color: #111827; line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .tracker-cell-note { font-size: 12px; font-weight: 500; color: #111827; line-height: 1.55; white-space: pre-line; overflow: hidden; }
+    .tracker-needs-summary { display: block; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; margin: auto; box-shadow: 0 0 0 3px rgba(245,158,11,0.2); }
     .tracker-cell-status { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 20px; display: inline-block; align-self: flex-start; white-space: nowrap; margin-bottom: 1px; }
     /* ── Tracker Cell Editor ── */
     #trackerCellEditor { display: none; position: fixed; z-index: 800; width: 320px; background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.06), 0 20px 48px rgba(0,0,0,0.16), 0 0 0 1px rgba(0,0,0,0.06); animation: hcIn 0.15s ease; }
@@ -554,6 +555,12 @@
   <div class="gantt-controls">
     <div class="filter-label">Quarter</div>
     <select class="filter-select" id="trackerFQSelect" onchange="onTrackerFQChange()"></select>
+    <div class="gantt-controls-right">
+      <span style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></span>
+        = has updates, run <code style="background:#f4f4f6;padding:1px 5px;border-radius:4px;font-size:10px;color:#6366f1">/pax/summarizeTrackerUpdates</code>
+      </span>
+    </div>
   </div>
   <div class="gantt-outer" id="trackerOuter">
     <div class="gantt-grid" id="trackerGrid"></div>
@@ -1000,6 +1007,7 @@ function getFilteredTasks() {
       const assignees = t.assignees || [];
       if (assignees.length > 0 && !assignees.some(a => a.ldap === activeAssignee)) return false;
     }
+    if (/\[.+-stripe\]/.test(t.area || '')) return false;
     if (activeType && (t.task_type || 'OKR') !== activeType) return false;
     if (priority && t.priority !== priority) return false;
     const allText = [t.id, t.title, t.requestor, t.area || '',
@@ -1289,7 +1297,7 @@ function layoutLane(entries, range, ldap = null) {
   items.sort((a, b) => a.pos.left - b.pos.left);
   const laneEnds = [];
   items.forEach(item => {
-    let li = laneEnds.findIndex(e => e + 6 <= item.pos.left);
+    let li = laneEnds.findIndex(e => e <= item.pos.left);
     if (li === -1) { li = laneEnds.length; laneEnds.push(0); }
     laneEnds[li] = item.pos.left + item.pos.width;
     item.subLane = li;
@@ -2284,9 +2292,10 @@ function renderTracker() {
   const headerHtml = `
     <div class="gantt-hdr-pillar"><span class="gantt-hdr-pill">Pillar</span></div>
     <div class="gantt-hdr-initiative"><span class="gantt-hdr-pill">Initiative</span></div>
-    <div class="gantt-hdr-status"><span class="gantt-hdr-pill">Status</span></div>
-    <div class="gantt-hdr-links"><span class="gantt-hdr-pill">Links</span></div>
-    <div class="gantt-hdr-assignees is-last-sticky"><span class="gantt-hdr-pill">Assignees</span></div>
+    <div class="gantt-hdr-status"><span class="gantt-hdr-pill">Last Wk</span></div>
+    <div class="gantt-hdr-status" style="left:450px"><span class="gantt-hdr-pill" style="background:rgba(250,204,21,0.25);box-shadow:inset 0 0 0 1px rgba(250,204,21,0.5),0 1px 3px rgba(0,0,0,0.25)">This Wk</span></div>
+    <div class="gantt-hdr-links" style="left:560px"><span class="gantt-hdr-pill">Links</span></div>
+    <div class="gantt-hdr-assignees is-last-sticky" style="left:670px"><span class="gantt-hdr-pill">Assignees</span></div>
     ${hdrWeekCols}`;
 
   const COMPLETED     = new Set(['100% Ramped', 'Done', 'Code Complete']);
@@ -2301,7 +2310,7 @@ function renderTracker() {
     return true;
   }
   // Tracker shows OKRs only — Requests are tracked via pins on the Engineer Gantt
-  const okrTasks       = allTasks.filter(t => (t.task_type || 'OKR') === 'OKR' && belongsToFQ(t));
+  const okrTasks       = allTasks.filter(t => (t.task_type || 'OKR') === 'OKR' && belongsToFQ(t) && !/\[.+-stripe\]/.test(t.area || ''));
   const activeTasks    = okrTasks.filter(t => !COMPLETED.has(t.status) && !DEPRIORITIZED.has(t.status));
   const completedTasks = okrTasks.filter(t => COMPLETED.has(t.status));
   const deferredTasks  = okrTasks.filter(t => DEPRIORITIZED.has(t.status));
@@ -2337,6 +2346,13 @@ function renderTracker() {
           let cellContent = '';
           if (summary) {
             cellContent = `<div class="tracker-cell-note" title="${esc(summary.note)}">${esc(summary.note)}</div>`;
+          } else if (ci === 0) {
+            // Only show on the latest (leftmost) week cell: check for updates since last summary
+            const summaries = (task.weekly_summaries || []).sort((a, b) => b.week_start.localeCompare(a.week_start));
+            const lastSummary = summaries[0];
+            const cutoff = lastSummary ? new Date(lastSummary.updated_at) : new Date(0);
+            const hasUpdates = (task.updates || []).some(u => new Date(u.created_at) > cutoff);
+            if (hasUpdates) cellContent = '<span class="tracker-needs-summary" title="Has updates since last summary — run /pax/summarizeTrackerUpdates"></span>';
           }
           const weekIso = w.toISOString().split('T')[0];
           weekCellsHtml += `<div class="tracker-week-cell${isCur ? ' cur-week' : ''}" data-col-idx="${ci}" style="width:${colW}px;min-width:${colW}px;background:${cellBg}" onclick="openTrackerCellEditor('${task.id}','${weekIso}',this)">${cellContent}</div>`;
@@ -2357,15 +2373,28 @@ function renderTracker() {
           <div class="gantt-initiative" style="min-height:52px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}" onclick="openDetailModal('${task.id}')" title="Click to view details">
             <span>${esc(task.title)}</span>
           </div>
+          ${(() => {
+            const thisWeekNote = weeksRev[0] ? getWeekNote(task, weeksRev[0]) : null;
+            const lastWeekNote = weeksRev[1] ? getWeekNote(task, weeksRev[1]) : null;
+            const thisStatus = thisWeekNote?.status || task.status;
+            const lastStatus = lastWeekNote?.status || task.status;
+            const scThis = STATUS_COLOR[thisStatus] || { bg: '#f1f5f9', text: '#94a3b8' };
+            const scLast = STATUS_COLOR[lastStatus] || { bg: '#f1f5f9', text: '#94a3b8' };
+            const changed = lastStatus !== thisStatus;
+            return `
           <div class="gantt-status" style="min-height:52px;background:${rowBg}">
-            <span class="gantt-status-pill" style="background:${pillBg};color:${pillText}" title="${esc(task.status)}">${esc(task.status)}</span>
+            <span class="gantt-status-pill" style="background:${dimmed ? '#eef0f2' : scLast.bg};color:${dimmed ? '#b0b7c3' : scLast.text}" title="${esc(lastStatus)}">${esc(lastStatus)}</span>
           </div>
-          <div class="gantt-links" style="min-height:52px;background:${rowBg}">
+          <div class="gantt-status" style="left:450px;min-height:52px;background:${rowBg}${changed ? ';outline:2px solid #f59e0b;outline-offset:-2px;border-radius:4px' : ''}">
+            <span class="gantt-status-pill" style="background:${dimmed ? '#eef0f2' : scThis.bg};color:${dimmed ? '#b0b7c3' : scThis.text}" title="${esc(thisStatus)}">${esc(thisStatus)}</span>
+          </div>`;
+          })()}
+          <div class="gantt-links" style="left:560px;min-height:52px;background:${rowBg}">
             ${(task.jira_links || []).map(link => { const id = (link.match(/\/([A-Z]+-\d+)/) || [])[1] || 'Jira'; return `<a href="${esc(link)}" target="_blank" title="${esc(link)}">${esc(id)}</a>`; }).join('')}
             ${task.slack_channel ? `<a href="${esc(task.slack_channel)}" target="_blank" title="${esc(task.slack_channel)}">Slack</a>` : ''}
             ${task.prd_link ? `<a href="${esc(task.prd_link)}" target="_blank" title="${esc(task.prd_link)}">PRD</a>` : ''}
           </div>
-          <div class="gantt-assignees is-last-sticky" style="min-height:52px;background:${rowBg}${dimmed ? ';opacity:0.5' : ''}">
+          <div class="gantt-assignees is-last-sticky" style="left:670px;min-height:52px;background:${rowBg}${dimmed ? ';opacity:0.5' : ''}">
             ${assigneeHtml}
           </div>
           ${weekCellsHtml}
@@ -2387,8 +2416,9 @@ function renderTracker() {
         <div style="height:1px;flex:1;background:${lineColor};margin:0 8px"></div>
       </div>
       <div class="gantt-status" style="min-height:36px;background:${rowBg}"></div>
-      <div class="gantt-links" style="min-height:36px;background:${rowBg}"></div>
-      <div class="gantt-assignees is-last-sticky" style="min-height:36px;background:${rowBg}"></div>
+      <div class="gantt-status" style="left:450px;min-height:36px;background:${rowBg}"></div>
+      <div class="gantt-links" style="left:560px;min-height:36px;background:${rowBg}"></div>
+      <div class="gantt-assignees is-last-sticky" style="left:670px;min-height:36px;background:${rowBg}"></div>
       ${spacers}
     </div>`;
   }

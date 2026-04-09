@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ManageAssist — Team Demo</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    background: #0c0c0e;
+    color: #f4f4f6;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  /* ── Slide counter ── */
+  .slide-counter {
+    position: fixed;
+    bottom: 24px; right: 32px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 1px;
+    z-index: 100;
+  }
+
+  /* ── Nav dots ── */
+  .nav-dots {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .dot.active {
+    background: #6366f1;
+    transform: scale(1.3);
+  }
+
+  /* ── Slides container ── */
+  .slides {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 48px 72px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── Slide type: title ── */
+  .slide-title {
+    background: radial-gradient(ellipse at 60% 40%, rgba(99,102,241,0.18) 0%, transparent 70%),
+                radial-gradient(ellipse at 20% 80%, rgba(139,92,246,0.12) 0%, transparent 60%),
+                #0c0c0e;
+    text-align: center;
+  }
+
+  /* ── Slide type: content (left-aligned) ── */
+  .slide-content {
+    background: #111114;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+
+  /* ── Slide type: split ── */
+  .slide-split {
+    background: #111114;
+    flex-direction: row;
+    gap: 60px;
+    align-items: flex-start;
+  }
+
+  /* ── Slide: final ── */
+  .slide-final {
+    background: radial-gradient(ellipse at 50% 50%, rgba(99,102,241,0.2) 0%, transparent 70%), #0c0c0e;
+    text-align: center;
+  }
+
+  /* ── Typography ── */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #6366f1;
+    margin-bottom: 16px;
+  }
+  .slide-h1 {
+    font-size: 58px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.05;
+    color: #f4f4f6;
+    margin-bottom: 16px;
+  }
+  .slide-h1 span { color: #818cf8; }
+  .slide-subtitle {
+    font-size: 20px;
+    color: rgba(255,255,255,0.45);
+    font-weight: 400;
+    letter-spacing: -0.3px;
+    margin-bottom: 8px;
+  }
+  .slide-meta {
+    font-size: 13px;
+    color: rgba(255,255,255,0.25);
+    margin-top: 8px;
+  }
+  .slide-h2 {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1.2px;
+    color: #f4f4f6;
+    margin-bottom: 6px;
+    line-height: 1.1;
+  }
+  .slide-h2 span { color: #818cf8; }
+  .slide-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #a5b4fc;
+    background: rgba(99,102,241,0.12);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 20px;
+    padding: 5px 14px;
+    margin-bottom: 20px;
+  }
+  .slide-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6366f1;
+    flex-shrink: 0;
+  }
+  .slide-body { width: 100%; flex: 1; }
+
+  /* ── Pain point items ── */
+  .pain-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 10px;
+  }
+  .pain-icon {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #6366f1;
+    background: rgba(99,102,241,0.12);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-family: 'SF Mono', monospace;
+  }
+  .pain-text {
+    font-size: 15px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.5;
+  }
+  .pain-text strong { color: #f4f4f6; font-weight: 600; }
+
+  .intro-quote {
+    font-size: 15px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.7;
+    border-left: 3px solid #6366f1;
+    padding-left: 18px;
+    margin-bottom: 24px;
+    width: 100%;
+  }
+
+  /* ── Pax slide ── */
+  .pax-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    flex: 1;
+  }
+  .pax-card {
+    background: rgba(99,102,241,0.07);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  .pax-card-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #f4f4f6;
+    letter-spacing: -0.4px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pax-badge {
+    background: rgba(99,102,241,0.2);
+    border: 1px solid rgba(99,102,241,0.4);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #a5b4fc;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    letter-spacing: 0;
+  }
+  .pax-example {
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 12px;
+    color: rgba(255,255,255,0.55);
+    background: rgba(0,0,0,0.3);
+    border-radius: 7px;
+    padding: 7px 11px;
+    margin-bottom: 7px;
+    line-height: 1.4;
+  }
+  .pax-enrichment {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: rgba(139,92,246,0.08);
+    border: 1px solid rgba(139,92,246,0.2);
+    border-radius: 10px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    width: 100%;
+    max-width: 100%;
+  }
+  .pax-enrichment strong { color: #c4b5fd; }
+
+  /* ── Three views ── */
+  .views-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  .view-card {
+    border-radius: 14px;
+    padding: 22px 20px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+  }
+  .view-card-icon {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+  .view-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f4f4f6;
+    margin-bottom: 8px;
+    letter-spacing: -0.2px;
+  }
+  .view-card-desc {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    line-height: 1.6;
+  }
+  .view-screenshot-placeholder {
+    margin-top: 12px;
+    background: rgba(99,102,241,0.06);
+    border: 1px dashed rgba(99,102,241,0.3);
+    border-radius: 8px;
+    flex: 1;
+    min-height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: rgba(99,102,241,0.5);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    overflow: hidden;
+    position: relative;
+  }
+  .view-screenshot-placeholder:hover {
+    border-color: rgba(99,102,241,0.6);
+    background: rgba(99,102,241,0.1);
+  }
+  .view-screenshot-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    position: absolute;
+    inset: 0;
+    background: #0c0c0e;
+  }
+  .view-screenshot-placeholder input[type=file] {
+    display: none;
+  }
+  .drop-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+  }
+
+  /* ── Three Views slide — horizontal rows ── */
+  .views-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  .view-row {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    min-height: 0;
+  }
+  .view-row:hover { border-color: rgba(99,102,241,0.4); }
+  .view-row input[type=file] { display: none; }
+  .view-row-text {
+    width: 50%;
+    flex-shrink: 0;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-right: 1px solid rgba(255,255,255,0.07);
+  }
+  .view-row-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #f4f4f6;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .view-row-title-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #818cf8;
+    background: rgba(99,102,241,0.15);
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+  .view-row-bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .view-row-bullets li {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .view-row-bullets li::before {
+    content: '▸';
+    color: #6366f1;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .view-row-img {
+    width: 50%;
+    flex-shrink: 0;
+    position: relative;
+    background: rgba(99,102,241,0.04);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .view-row-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    position: absolute;
+    inset: 0;
+    background: #0c0c0e;
+  }
+
+  /* ── Steps slide ── */
+  .steps-list { width: 100%; flex: 1; }
+  .step {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 800; color: white;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title {
+    font-size: 16px; font-weight: 700; color: #f4f4f6;
+    margin-bottom: 6px; letter-spacing: -0.2px;
+  }
+  .step-desc {
+    font-size: 13px; color: rgba(255,255,255,0.45); line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .step-code {
+    font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 12px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #a5b4fc;
+    display: inline-block;
+  }
+  .step-connector {
+    width: 36px; height: 18px; flex-shrink: 0;
+    display: flex; justify-content: center;
+  }
+  .step-connector-line {
+    width: 2px; background: rgba(99,102,241,0.3); height: 100%;
+  }
+
+  /* ── Q&A ── */
+  .qa-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: 100%; flex: 1; }
+  .qa-section-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: #6366f1; margin-bottom: 14px;
+  }
+  .qa-item {
+    font-size: 13px; color: rgba(255,255,255,0.5);
+    line-height: 1.6; margin-bottom: 10px; padding-left: 14px;
+    border-left: 2px solid rgba(99,102,241,0.3);
+  }
+  .qa-item strong { color: rgba(255,255,255,0.8); display: block; }
+
+  .cta-box {
+    margin-top: 32px;
+    padding: 20px 28px;
+    background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(139,92,246,0.08));
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #c4b5fd;
+    text-align: center;
+  }
+
+  /* ── Logo M ── */
+  .logo-m {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 900; color: white;
+    letter-spacing: -1px;
+    margin: 0 auto 28px;
+    box-shadow: 0 8px 32px rgba(99,102,241,0.4);
+  }
+
+  /* ── Arrow nav hints ── */
+  .nav-hint {
+    position: fixed;
+    bottom: 24px; left: 24px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.18);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Fullscreen btn ── */
+  .fs-btn {
+    position: fixed;
+    top: 16px; right: 20px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: rgba(255,255,255,0.35);
+    font-size: 12px;
+    padding: 5px 10px;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.15s;
+  }
+  .fs-btn:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<button class="fs-btn" onclick="toggleFS()">⛶ Fullscreen</button>
+
+<div class="slides" id="slides">
+
+  <!-- ══ SLIDE 1: Title ══ -->
+  <div class="slide slide-title active" id="slide-0">
+    <div class="logo-m" style="font-family:monospace;letter-spacing:-2px">MA</div>
+    <div class="eyebrow">LLS ITM · April 2026</div>
+    <div class="slide-h1">Manage<span>Assist</span></div>
+    <div class="slide-subtitle">Operational Efficiency for the Team</div>
+    <div class="slide-meta">Vishal Agnihotri &nbsp;·&nbsp; Team Demo &nbsp;·&nbsp; ~15 min</div>
+  </div>
+
+  <!-- ══ SLIDE 2: Pain Points ══ -->
+  <div class="slide slide-content" id="slide-1">
+    <div class="slide-tag">Motivation</div>
+    <div class="slide-h2">Why <span>this exists</span></div>
+    <div style="height:20px"></div>
+    <div class="intro-quote">
+      I've been exploring ways to improve our operational efficiency and collaboration with our PMM, PM, and Eng stakeholders.
+      I noticed a few recurring pain points — and built something to address them.
+    </div>
+    <div class="slide-body">
+      <div class="pain-item">
+        <div class="pain-icon">01</div>
+        <div class="pain-text"><strong>Status tracking</strong> is scattered across Jira, Slack, and 1:1s — no single source of truth</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">02</div>
+        <div class="pain-text"><strong>Sharing & requesting updates</strong> creates overhead — asking, waiting, formatting, repeating</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">03</div>
+        <div class="pain-text"><strong>Cross-team dependencies</strong> are hard to surface at a glance</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">04</div>
+        <div class="pain-text"><strong>Workforce planning & task allocation</strong> lack any shared visibility</div>
+      </div>
+      <div class="pain-item">
+        <div class="pain-icon">05</div>
+        <div class="pain-text"><strong>Gantt-level timeline visibility</strong> doesn't exist for our team today</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 3: Pax NL ══ -->
+  <div class="slide slide-content" id="slide-2">
+    <div class="slide-tag">The Assistant</div>
+    <div class="slide-h2"><span>Pax</span> — Natural Language First</div>
+    <div style="height:20px"></div>
+    <div class="pax-grid">
+      <div class="pax-card">
+        <div class="pax-card-title">
+          /pax <span class="view-row-title-badge">Claude Code Terminal</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px; flex:1;">
+
+          <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:14px 16px;">
+            <div style="font-size:10px; font-weight:700; letter-spacing:1.8px; text-transform:uppercase; color:#6366f1; margin-bottom:10px;">Query &nbsp;—&nbsp; <span style="color:rgba(255,255,255,0.3); font-weight:500; letter-spacing:0">anyone on the team</span></div>
+            <div class="pax-example">"What's the latest on GAAP migration?"</div>
+            <div class="pax-example">"Create OKR for SJS JYMBII, ETA June 15 assigned to Vishal"</div>
+            <div class="pax-example">"What is Vishal working on?"</div>
+          </div>
+
+          <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.07); border-radius:10px; padding:14px 16px;">
+            <div style="font-size:10px; font-weight:700; letter-spacing:1.8px; text-transform:uppercase; color:#6366f1; margin-bottom:10px;">Update &nbsp;—&nbsp; <span style="color:rgba(255,255,255,0.3); font-weight:500; letter-spacing:0">task owner, whenever you have an update</span></div>
+            <div class="pax-example">"Update GAAP migration. Completed: learning-jwks-generic. Started: learning-aicc-*. Blocker: None"</div>
+            <div class="pax-example">"Completed learning-content-flink task"</div>
+            <div style="margin-top:10px; font-size:11px; color:rgba(99,102,241,0.75); line-height:1.6; border-left:2px solid rgba(99,102,241,0.3); padding-left:10px;">
+              Pax automatically updates the underlying OKR, posts to Jira, and adjusts the ticket status.
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="pax-card">
+        <div class="pax-card-title">
+          Web UI <span class="view-row-title-badge">localhost:3737</span>
+        </div>
+        <div class="pax-example">Board — task table, status, health</div>
+        <div class="pax-example">Gantt — timeline by project or engineer</div>
+        <div class="pax-example">Tracker — quarterly OKR health view</div>
+        <div style="margin-top:14px; font-size:13px; color:rgba(255,255,255,0.35); line-height:1.6">
+          Filter by assignee, priority, type.<br>
+          Click any task to edit inline.
+        </div>
+      </div>
+    </div>
+    <div class="pax-enrichment" style="margin-top:16px">
+      <strong>Pax auto-enriches updates</strong> with live Jira status + Slack thread context — no copy-paste, no tab switching.
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 4: Three Views ══ -->
+  <div class="slide slide-content" id="slide-3">
+    <div class="slide-tag">The Three Views</div>
+    <div class="slide-h2">Board &nbsp;·&nbsp; Gantt &nbsp;·&nbsp; <span>Tracker</span></div>
+    <div style="height:16px"></div>
+    <div class="views-list">
+
+      <div class="view-row" onclick="document.getElementById('file-board').click()" id="drop-board">
+        <input type="file" id="file-board" accept="image/*" onchange="loadImg(this,'drop-board')">
+        <div class="view-row-text">
+          <div class="view-row-title">Board <span class="view-row-title-badge">Task View</span></div>
+          <ul class="view-row-bullets">
+            <li>Live status, priority &amp; health per task</li>
+            <li>Filter by assignee, type, or priority</li>
+            <li>Stats bar: total, blocked, overdue, done</li>
+            <li>OKRs &amp; Requests in one place</li>
+          </ul>
+        </div>
+        <div class="view-row-img" id="drop-board-img">
+          <div class="drop-label"><span>+ Click to add screenshot</span></div>
+        </div>
+      </div>
+
+      <div class="view-row" onclick="document.getElementById('file-gantt').click()" id="drop-gantt">
+        <input type="file" id="file-gantt" accept="image/*" onchange="loadImg(this,'drop-gantt')">
+        <div class="view-row-text">
+          <div class="view-row-title">Gantt <span class="view-row-title-badge">Timeline</span></div>
+          <ul class="view-row-bullets">
+            <li>Group by Engineer or by Project / Area</li>
+            <li>See workload overlap &amp; who is stretched</li>
+            <li>Navigate by week or month</li>
+            <li>Automatic planning based on availability &amp; rescheduling based on priority changes <span style="color:rgba(99,102,241,0.7);font-size:11px;font-weight:600">(coming soon)</span></li>
+          </ul>
+        </div>
+        <div class="view-row-img" id="drop-gantt-img">
+          <div class="drop-label"><span>+ Click to add screenshot</span></div>
+        </div>
+      </div>
+
+      <div class="view-row" onclick="document.getElementById('file-tracker').click()" id="drop-tracker">
+        <input type="file" id="file-tracker" accept="image/*" onchange="loadImg(this,'drop-tracker')">
+        <div class="view-row-text">
+          <div class="view-row-title">Tracker <span class="view-row-title-badge">OKR Health</span></div>
+          <ul class="view-row-bullets">
+            <li>Quarterly OKR health by pillar — this week vs last week</li>
+            <li>Touchless updates — team logs progress via Pax through the week</li>
+            <li>One command before standup: <span style="font-family:monospace;font-size:12px;color:#a5b4fc">/pax/summarizeTrackerUpdates</span> pulls from Managely, Jira &amp; Slack <span style="color:rgba(99,102,241,0.7);font-size:11px;font-weight:600">(coming soon)</span></li>
+            <li>Pulsing indicator highlights tasks with new updates since last review</li>
+          </ul>
+        </div>
+        <div class="view-row-img" id="drop-tracker-img">
+          <div class="drop-label"><span>+ Click to add screenshot</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 5: Setup ══ -->
+  <div class="slide slide-content" id="slide-4">
+    <div class="slide-tag">Getting Started</div>
+    <div class="slide-h2">Up and running in <span>3 steps</span></div>
+    <div style="height:16px"></div>
+
+    <!-- Current setup info bar -->
+    <div style="display:flex; gap:12px; width:100%; margin-bottom:20px; flex-shrink:0;">
+      <div style="flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 16px;">
+        <div style="font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#6366f1; margin-bottom:6px;">Git Repo</div>
+        <div style="font-family:monospace; font-size:12px; color:rgba(255,255,255,0.55);">github.com/viagniho_LinkedIn/Managely</div>
+      </div>
+      <div style="flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 16px;">
+        <div style="font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#6366f1; margin-bottom:6px;">App Server</div>
+        <div style="font-family:monospace; font-size:12px; color:rgba(255,255,255,0.55);">viagniho-ld1.linkedin.biz <span style="font-family:sans-serif; font-size:11px; color:rgba(255,255,255,0.3)">(Linux rdev)</span></div>
+      </div>
+      <div style="flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 16px;">
+        <div style="font-size:10px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#6366f1; margin-bottom:6px;">Database</div>
+        <div style="font-family:monospace; font-size:12px; color:rgba(255,255,255,0.55);">SQLite <span style="font-family:sans-serif; font-size:11px; color:rgba(99,102,241,0.7); font-weight:600">→ MySQL (coming soon)</span></div>
+      </div>
+    </div>
+
+    <div class="steps-list">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Clone the repo &amp; install the /pax skill</div>
+          <div class="step-desc">One-time setup per machine. Installs the /pax command into Claude Code automatically.</div>
+          <div class="step-code">git clone https://github.com/viagniho_LinkedIn/Managely.git ~/Managely<br>cd ~/Managely &amp;&amp; bash setup-pax.sh</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Open the SSH tunnel</div>
+          <div class="step-desc">Run once per session, keep the terminal open. Browser UI available at <span style="color:#a5b4fc">http://localhost:3737</span></div>
+          <div class="step-code">ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Use /pax from Claude Code</div>
+          <div class="step-desc">Open Claude Code from any directory and start talking to Pax.</div>
+          <div class="step-code">/pax what is Vishal working on?<br>/pax list all blocked tasks<br>/pax mark the GAAP migration as On Track</div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:12px; padding: 14px 20px; background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); border-radius:10px; font-size:14px; color: #a5b4fc; font-weight:600; width:100%">
+      No accounts to create. No new tools to learn. Zero new process overhead.
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 6: Q&A ══ -->
+  <div class="slide slide-final" id="slide-5">
+    <div class="logo-m" style="margin-bottom:20px;font-family:monospace;letter-spacing:-2px">MA</div>
+    <div class="slide-h2" style="text-align:center;margin-bottom:6px">Questions & <span>Feedback</span></div>
+    <div style="font-size:14px; color:rgba(255,255,255,0.35); text-align:center; margin-bottom:40px">What I'd love to hear from you today</div>
+    <div style="display:flex; flex-direction:column; gap:16px; width:100%; max-width:620px;">
+      <div class="qa-item"><strong>Does this solve a real pain point for you?</strong></div>
+      <div class="qa-item"><strong>Would you use this every day — and if not, what would make you?</strong></div>
+      <div class="qa-item"><strong>What's missing?</strong></div>
+      <div class="qa-item"><strong>What should the roadmap look like?</strong></div>
+    </div>
+    <div class="cta-box" style="width:100%; max-width:620px; margin-top:40px">
+      Let's make team operations feel effortless.
+    </div>
+  </div>
+
+</div><!-- /slides -->
+
+<div class="nav-dots" id="navDots"></div>
+<div class="slide-counter" id="slideCounter"></div>
+<div class="nav-hint">← → navigate &nbsp;·&nbsp; F fullscreen</div>
+
+<script>
+  const TOTAL = 6;
+  let current = 0;
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsEl = document.getElementById('navDots');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  // Build dots
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= TOTAL) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit');
+    setTimeout(() => slides[current < n ? current : n].classList.remove('exit'), 450);
+
+    if (current < n) {
+      setTimeout(() => { slides[current].classList.remove('exit'); }, 450);
+    }
+
+    current = n;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'exit');
+    });
+    slides[current].classList.add('active');
+
+    // Update dots
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+
+    // Update counter
+    counter.textContent = `${current + 1} / ${TOTAL}`;
+
+    // Update progress bar
+    progress.style.width = `${((current + 1) / TOTAL) * 100}%`;
+  }
+
+  // Keyboard nav
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault(); goTo(current + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault(); goTo(current - 1);
+    }
+    if (e.key === 'f' || e.key === 'F') toggleFS();
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End') goTo(TOTAL - 1);
+  });
+
+  // Touch swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) { dx < 0 ? goTo(current + 1) : goTo(current - 1); }
+  });
+
+  function toggleFS() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  // Screenshot loader
+  function loadImg(input, containerId) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      applyImg(containerId, e.target.result);
+      localStorage.setItem('deck-img-' + containerId, e.target.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function applyImg(containerId, src) {
+    const imgDiv = document.getElementById(containerId + '-img') || document.getElementById(containerId);
+    if (!imgDiv) return;
+    const label = imgDiv.querySelector('.drop-label');
+    if (label) label.style.display = 'none';
+    const existing = imgDiv.querySelector('img');
+    if (existing) existing.remove();
+    const img = document.createElement('img');
+    img.src = src;
+    imgDiv.appendChild(img);
+  }
+
+  // Restore saved screenshots on load
+  ['drop-board', 'drop-gantt', 'drop-tracker'].forEach(id => {
+    const saved = localStorage.getItem('deck-img-' + id);
+    if (saved) applyImg(id, saved);
+  });
+
+  // Drag-and-drop support for screenshot placeholders
+  ['drop-board','drop-gantt','drop-tracker'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('dragover', e => { e.preventDefault(); el.style.borderColor='rgba(99,102,241,0.8)'; });
+    el.addEventListener('dragleave', () => { el.style.borderColor=''; });
+    el.addEventListener('drop', e => {
+      e.preventDefault();
+      el.style.borderColor = '';
+      const file = e.dataTransfer.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const label = el.querySelector('.drop-label');
+        if (label) label.style.display = 'none';
+        const existing = el.querySelector('img');
+        if (existing) existing.remove();
+        const img = document.createElement('img');
+        img.src = ev.target.result;
+        el.appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+
+  // Init
+  goTo(0);
+</script>
+</body>
+</html>
