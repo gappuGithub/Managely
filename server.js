@@ -6,7 +6,7 @@ const fs   = require('fs');
 const BACKUP_DIR = process.env.BACKUP_PATH || path.join(__dirname, 'backup');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3737;
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'db', 'tasks.db');
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
@@ -497,6 +497,6 @@ app.get('/api/backup', (req, res) => {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`\n  Manager Assistant running at http://localhost:${PORT}`);
+  console.log(`\n  Manager Assistant running on port ${PORT}`);
   console.log(`  Database: ${DB_PATH}\n`);
 });

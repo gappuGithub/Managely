@@ -295,5 +295,5 @@ seedAll();
 const count = db.prepare('SELECT COUNT(*) as c FROM tasks').get().c;
 console.log(`\n${'─'.repeat(82)}`);
 console.log(`\n  Seeded ${count} tasks successfully.`);
-console.log(`  Run:  npm start  →  open http://localhost:3000\n`);
+console.log(`  Run:  npm start  →  server starts on port 3737\n`);
 db.close();

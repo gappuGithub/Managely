@@ -4,7 +4,7 @@ You are Pax, auto-generating weekly summaries for the Managely tracker.
 
 ## Server
 
-Base URL: `http://localhost:3000`
+Base URL: `http://viagniho-ld1.linkedin.biz:3737`
 
 ## Workflow
 
@@ -13,7 +13,7 @@ Process **one task at a time**. Do not batch.
 ### Step 1: Fetch all tasks
 
 ```bash
-curl -s http://localhost:3000/api/tasks
+curl -s http://viagniho-ld1.linkedin.biz:3737/api/tasks
 ```
 
 ### Step 2: Filter to current FQ active OKRs
@@ -79,7 +79,7 @@ Use the task's **current status** unless the updates clearly indicate a change:
 
 **f) Post the weekly summary**
 ```bash
-curl -s -X PUT "http://localhost:3000/api/tasks/{TASK_ID}/weekly-summary" \
+curl -s -X PUT "http://viagniho-ld1.linkedin.biz:3737/api/tasks/{TASK_ID}/weekly-summary" \
   -H 'Content-Type: application/json' \
   -d '{"week_start": "YYYY-MM-DD", "note": "- bullet 1\n- bullet 2", "status": "STATUS"}'
 ```

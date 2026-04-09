@@ -13,10 +13,9 @@
 |---|---|
 | **Server** | `viagniho-ld1.linkedin.biz` |
 | **Port** | `3737` |
-| **Browser UI** | `http://localhost:3737` (via SSH tunnel) |
-| **SSH Tunnel** | `ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N` |
+| **Browser UI** | `http://viagniho-ld1.linkedin.biz:3737` |
 
-The server runs persistently in a tmux session on `viagniho-ld1`. Team members access it by setting up the SSH tunnel locally — no VPN or special setup beyond that.
+The server runs persistently in a tmux session on `viagniho-ld1`. Team members access it directly — no SSH tunnel or VPN needed.
 
 ---
 
@@ -77,7 +76,7 @@ An AI assistant embedded in Claude Code that talks to the Managely API. Ask it a
 
 ### Prerequisites
 
-- You have access to the rdev machine where Managely is running, via SSH.
+- You can reach `viagniho-ld1.linkedin.biz` on the corp network.
 - Claude Code (`claude`) is installed.
 
 ### Step 1 — Install the `/pax` skill (one-time, per machine)
@@ -92,20 +91,7 @@ bash ~/Managely/setup-pax.sh
 
 This copies `.claude/commands/pax.md` into `~/.claude/commands/pax.md`. You only need to do this once per machine.
 
-### Step 2 — Start the SSH tunnel (every session)
-
-Open a terminal and keep this running in the background:
-
-```bash
-ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N
-```
-
-This tunnels `localhost:3737` on your machine to port `3737` on the rdev machine where the server lives. Keep this terminal open for as long as you need `/pax` or the browser UI.
-
-> If you close the tunnel, `/pax` will tell you:
-> **"Cannot reach the server. Make sure your SSH tunnel is running."**
-
-### Step 3 — Use `/pax` from Claude Code
+### Step 2 — Use `/pax` from Claude Code
 
 Open Claude Code from any directory:
 
@@ -126,10 +112,10 @@ Then invoke `/pax` with a natural-language query:
 
 ### Browser UI
 
-With the SSH tunnel running, the full web UI is also available at:
+The full web UI is available at:
 
 ```
-http://localhost:3737
+http://viagniho-ld1.linkedin.biz:3737
 ```
 
 ---
@@ -244,7 +230,7 @@ Start the dev server (auto-restarts on file changes):
 
 ```bash
 npm run dev
-# → http://localhost:3000
+# → http://<your-hostname>:3737
 ```
 
 Or start without nodemon:
@@ -276,7 +262,7 @@ tmux new-session -d -s managely \
 
 ```bash
 tmux ls
-curl -s http://localhost:3737/api/tasks | head -c 200
+curl -s http://viagniho-ld1.linkedin.biz:3737/api/tasks | head -c 200
 ```
 
 **Stop the server:**
@@ -298,13 +284,13 @@ tmux new-session -d -s managely \
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` | `3000` | Port the server listens on |
+| `PORT` | `3737` | Port the server listens on |
 | `DB_PATH` | `./db/tasks.db` | Path to the SQLite database file |
 | `BACKUP_PATH` | `./backup` | Directory for JSON backup exports |
 
 ### API Reference
 
-All endpoints are JSON. Base URL when using the SSH tunnel: `http://localhost:3737`.
+All endpoints are JSON. Base URL: `http://viagniho-ld1.linkedin.biz:3737`.
 
 #### Tasks
 
@@ -345,7 +331,7 @@ Team members are defined in the `TEAM` and `TEAM_DISPLAY` constants in `server.j
 A full JSON backup can be exported at any time:
 
 ```bash
-curl -s http://localhost:3737/api/backup -o backup.json
+curl -s http://viagniho-ld1.linkedin.biz:3737/api/backup -o backup.json
 ```
 
 Or via the browser UI using the Export button in the top-right. Backups are also auto-saved to the `backup/` directory on the server on every export.

@@ -8,16 +8,13 @@ Call the API via Bash curl commands, then respond conversationally.
 
 ## Server URL
 
-The server runs on `viagniho-ld1.linkedin.biz` and is accessed via SSH tunnel.
-Base URL: `http://localhost:3737`
-
-Each user must have the SSH tunnel running before using /pax:
-  ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N
+The server runs on `viagniho-ld1.linkedin.biz` port 3737.
+Base URL: `http://viagniho-ld1.linkedin.biz:3737`
 
 Use this in all curl calls:
-  curl -s "http://localhost:3737/api/tasks"
+  curl -s "http://viagniho-ld1.linkedin.biz:3737/api/tasks"
 
-If unreachable → tell the user: **"Cannot reach the server. Make sure your SSH tunnel is running: `ssh -L 3737:localhost:3737 viagniho@viagniho-ld1 -N`"**
+If unreachable → tell the user: **"Cannot reach the server at `http://viagniho-ld1.linkedin.biz:3737`. Check that the server is running on viagniho-ld1."**
 
 ## Task Resolution Rules
 
@@ -135,7 +132,7 @@ The language implies a status change but doesn't explicitly request one:
 ## Example Curl Calls
 
 ```bash
-BASE="http://localhost:3737"
+BASE="http://viagniho-ld1.linkedin.biz:3737"
 
 # List all tasks
 curl -s $BASE/api/tasks | python3 -m json.tool
