@@ -50,7 +50,14 @@ If unreachable → tell the user: **"Cannot reach the server. Make sure your SSH
 
 **"List all blocked tasks"** → `GET /api/tasks`, filter by `status`
 
-**"Create a task..."** → `POST /api/tasks`
+**"Create a task..."** → Before creating, check for duplicates:
+1. `GET /api/tasks` and fuzzy-match the new title against all existing task titles (including completed/deprioritized ones).
+2. If any plausible matches exist → **warn the user** before creating:
+   *"⚠ These existing tasks look similar — are you sure you want to create a new one?"*
+   - **OKR-007** "Admin Filter UI" (Status: On Track)
+   - **REQ-012** "Admin filter API" (Status: Done)
+3. Only proceed with `POST /api/tasks` after the user confirms.
+4. If no matches → create directly.
 ```json
 { "title": "...", "requestor": "viagniho", "priority": "P1", "status": "Not Started",
   "task_type": "Request", "assignees": [{"ldap": "zhju"}] }
@@ -60,7 +67,11 @@ If unreachable → tell the user: **"Cannot reach the server. Make sure your SSH
 
 **"Add an update to..." / posting progress on a task** →
 1. `POST /api/tasks/:id/updates` with `{ "note": "..." }`
-2. If `jira_link` is set on the task → also post a comment to Jira via `mcp__captain__add_jira_comment`
+2. **Jira sync for significant updates:** If the update is substantive (progress milestones, blockers, scope changes, ramp updates — not minor state changes like toggling status), also post to attached Jira tickets:
+   - Check both `jira_link` and `jira_links[]` on the task.
+   - If exactly one Jira ticket → post the comment via `mcp__captain__add_jira_comment` automatically.
+   - If multiple Jira tickets → show them all and ask: *"Which Jira ticket(s) should I update?"* — wait for the user to pick one, several, or all before posting.
+   - If no Jira tickets → skip silently.
 3. After posting, apply Status Inference rules below
 
 **"Post weekly summary for..."** → `PUT /api/tasks/:id/weekly-summary`
