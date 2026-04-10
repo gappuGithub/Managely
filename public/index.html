@@ -997,7 +997,7 @@ function updateStats() {
   document.getElementById('stat-overdue').textContent = t.filter(x => getHealth(x) === 'overdue').length;
 }
 
-const BOARD_HIDDEN = new Set(['Done', 'Code Complete', '100% Ramped', 'Unfunded', 'Deprioritized']);
+const BOARD_HIDDEN = new Set(['Done', 'Code Complete', '100% Ramped', 'Deprioritized']);
 function getFilteredTasks() {
   const search   = document.getElementById('searchInput').value.toLowerCase();
   const priority = document.getElementById('priorityFilter').value;
@@ -1044,8 +1044,9 @@ function renderTable() {
   }
 
   const BELOW_LINE = new Set(['Deprioritized', '100% Ramped', 'Done']);
-  const active   = tasks.filter(t => !BELOW_LINE.has(t.status));
-  const deferred = tasks.filter(t => BELOW_LINE.has(t.status));
+  const active     = tasks.filter(t => !BELOW_LINE.has(t.status) && t.status !== 'Unfunded');
+  const unfunded   = tasks.filter(t => t.status === 'Unfunded');
+  const deferred   = tasks.filter(t => BELOW_LINE.has(t.status));
 
   function renderGroup(taskList) {
     let h = '';
@@ -1056,15 +1057,15 @@ function renderTable() {
         (groups[key] = groups[key] || []).push(t);
       });
       const ordered = [...team].filter(m => groups[m]);
-      const unfunded = groups['__unfunded__'];
+      const noAssignee = groups['__unfunded__'];
       ordered.forEach(a => {
         const ms = groups[a], open = ms.filter(t => t.status !== 'Done').length;
         h += `<tr class="group-header"><td colspan="11">${esc(displayName(a))} <span style="font-weight:400;color:#94a3b8;font-size:11px;margin-left:6px">${open} open &middot; ${ms.length} total</span></td></tr>`;
         ms.forEach(t => { h += taskRow(t); });
       });
-      if (unfunded) {
-        h += `<tr class="group-header" style="color:#64748b"><td colspan="11">Unfunded <span style="font-weight:400;color:#94a3b8;font-size:11px;margin-left:6px">${unfunded.length} task${unfunded.length !== 1 ? 's' : ''}</span></td></tr>`;
-        unfunded.forEach(t => { h += taskRow(t); });
+      if (noAssignee) {
+        h += `<tr class="group-header" style="color:#64748b"><td colspan="11">Unassigned <span style="font-weight:400;color:#94a3b8;font-size:11px;margin-left:6px">${noAssignee.length} task${noAssignee.length !== 1 ? 's' : ''}</span></td></tr>`;
+        noAssignee.forEach(t => { h += taskRow(t); });
       }
     } else {
       taskList.forEach(t => { h += taskRow(t); });
@@ -1074,9 +1075,14 @@ function renderTable() {
 
   let html = renderGroup(active);
 
+  if (unfunded.length) {
+    html += `<tr class="cutoff-row"><td colspan="11"><div class="cutoff-line"><span class="cutoff-label">Unfunded</span></div></td></tr>`;
+    const unfundedHtml = renderGroup(unfunded);
+    html += unfundedHtml.replace(/class="task-row /g, 'class="task-row below-cutoff ');
+  }
+
   if (deferred.length) {
     html += `<tr class="cutoff-row"><td colspan="11"><div class="cutoff-line"><span class="cutoff-label">Done &amp; Deprioritized</span></div></td></tr>`;
-    // Render deferred rows with subdued styling
     const deferredHtml = renderGroup(deferred);
     html += deferredHtml.replace(/class="task-row /g, 'class="task-row below-cutoff ');
   }
@@ -1326,7 +1332,7 @@ function isCompletedBeforeCurrentFQ(task) {
 function getGanttGroups() {
   const showAll  = document.getElementById('showDoneCheck').checked;
   const showAllTime = document.getElementById('showAllTimeCheck').checked;
-  const HIDDEN   = new Set(['100% Ramped', 'Deprioritized', 'Done', 'Code Complete', 'Unfunded']);
+  const HIDDEN   = new Set(['100% Ramped', 'Deprioritized', 'Done', 'Code Complete']);
   let tasks = showAll ? allTasks : allTasks.filter(t => !HIDDEN.has(t.status));
   if (!showAllTime) tasks = tasks.filter(t => !isCompletedBeforeCurrentFQ(t));
 
@@ -1548,8 +1554,11 @@ function renderGantt() {
           const pillarHtml = `<div class="gantt-pillar" style="min-height:${rowH}px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}">
             ${isFirst ? `<span class="area-dot" style="background:${dimmed ? '#c8cfd8' : style.text}"></span>${esc(cleanAreaLabel(group.label))}` : ''}
           </div>`;
-          const initiativeHtml = `<div class="gantt-initiative" style="min-height:${rowH}px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}" onclick="openDetailModal('${task.id}')" title="Click to view details">
-            <span>${esc(task.title)}</span>
+          const isUnfunded = task.status === 'Unfunded';
+          const initExtra = isUnfunded ? ';flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden' : '';
+          const unfundedPill = isUnfunded ? '<small style="font-size:7px;font-weight:700;color:#dc2626;background:#fee2e2;padding:1px 4px;border-radius:3px;letter-spacing:0.5px;line-height:1.2;margin-bottom:1px">UNFUNDED</small>' : '';
+          const initiativeHtml = `<div class="gantt-initiative" style="min-height:${rowH}px;background:${rowBg}${dimmed ? ';color:#b0b7c3' : ''}${initExtra}" onclick="openDetailModal('${task.id}')" title="Click to view details">
+            ${unfundedPill}<span>${esc(task.title)}</span>
           </div>`;
           const statusHtml = `<div class="gantt-status" style="min-height:${rowH}px;background:${rowBg}">
             <span class="gantt-status-pill" style="background:${pillBg};color:${pillText}" title="${esc(task.status)}">${esc(task.status)}</span>
