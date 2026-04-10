@@ -1563,12 +1563,13 @@ function renderGantt() {
           const statusHtml = `<div class="gantt-status" style="min-height:${rowH}px;background:${rowBg}">
             <span class="gantt-status-pill" style="background:${pillBg};color:${pillText}" title="${esc(task.status)}">${esc(task.status)}</span>
           </div>`;
+          const prdLink = task.prd_link ? `<a href="${esc(task.prd_link)}" target="_blank" title="${esc(task.prd_link)}">PRD</a>` : '';
           const jiraLinks = (task.jira_links || []).map(link => {
             const id = (link.match(/\/([A-Z]+-\d+)/) || [])[1] || 'Jira';
             return `<a href="${esc(link)}" target="_blank" title="${esc(link)}">${esc(id)}</a>`;
           }).join(' ');
           const slackLink = task.slack_channel ? `<a href="${esc(task.slack_channel)}" target="_blank" title="${esc(task.slack_channel)}">Slack</a>` : '';
-          const linksHtml = `<div class="gantt-links is-last-sticky" style="min-height:${rowH}px;background:${rowBg}">${jiraLinks}${slackLink}</div>`;
+          const linksHtml = `<div class="gantt-links is-last-sticky" style="min-height:${rowH}px;background:${rowBg}">${prdLink}${jiraLinks}${slackLink}</div>`;
           html += `<div class="gantt-row${isLast ? ' area-last' : ''}" style="min-height:${rowH}px;background:${rowBg}">
             ${pillarHtml}
             ${initiativeHtml}
