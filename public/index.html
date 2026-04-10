@@ -558,7 +558,7 @@
     <div class="gantt-controls-right">
       <span style="font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:5px">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b"></span>
-        = has updates, run <code style="background:#f4f4f6;padding:1px 5px;border-radius:4px;font-size:10px;color:#6366f1">/pax/summarizeTrackerUpdates</code>
+        = has updates since last summary
       </span>
     </div>
   </div>
@@ -2363,7 +2363,7 @@ function renderTracker() {
             const lastSummary = summaries[0];
             const cutoff = lastSummary ? new Date(lastSummary.updated_at) : new Date(0);
             const hasUpdates = (task.updates || []).some(u => new Date(u.created_at) > cutoff);
-            if (hasUpdates) cellContent = '<span class="tracker-needs-summary" title="Has updates since last summary — run /pax/summarizeTrackerUpdates"></span>';
+            if (hasUpdates) cellContent = '<span class="tracker-needs-summary" title="Has updates since last summary"></span>';
           }
           const weekIso = w.toISOString().split('T')[0];
           weekCellsHtml += `<div class="tracker-week-cell${isCur ? ' cur-week' : ''}" data-col-idx="${ci}" style="width:${colW}px;min-width:${colW}px;background:${cellBg}" onclick="openTrackerCellEditor('${task.id}','${weekIso}',this)">${cellContent}</div>`;
