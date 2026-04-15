@@ -64,6 +64,7 @@ try { db.exec("ALTER TABLE tasks ADD COLUMN prd_link TEXT"); } catch(e) {}
 try { db.exec("ALTER TABLE tasks ADD COLUMN jira_link TEXT"); } catch(e) {}
 try { db.exec("ALTER TABLE tasks ADD COLUMN slack_channel TEXT"); } catch(e) {}
 try { db.exec("ALTER TABLE tasks ADD COLUMN details TEXT"); } catch(e) {}
+try { db.exec("ALTER TABLE tasks ADD COLUMN plan_link TEXT"); } catch(e) {}
 try { db.exec("INSERT OR IGNORE INTO counters (name, value) VALUES ('req_id', 0)"); } catch(e) {}
 
 db.exec(`
@@ -268,7 +269,7 @@ app.post('/api/tasks', (req, res) => {
   const err = validate(req.body, ['title', 'requestor']);
   if (err) return res.status(400).json({ error: err });
 
-  const { title, requestor, status, priority, eta, due_date, start_date, area, total_effort, assignees, task_type, prd_link, jira_link, details, slack_channel } = req.body;
+  const { title, requestor, status, priority, eta, due_date, start_date, area, total_effort, assignees, task_type, prd_link, jira_link, details, slack_channel, plan_link } = req.body;
   const safeType = (task_type === 'Request') ? 'Request' : 'OKR';
 
   if (assignees !== undefined && (!Array.isArray(assignees) || assignees.some(a => !a.ldap))) {
@@ -285,14 +286,14 @@ app.post('/api/tasks', (req, res) => {
   const now = new Date().toISOString();
 
   db.prepare(`
-    INSERT INTO tasks (id, title, requestor, status, priority, eta, due_date, start_date, area, total_effort, task_type, prd_link, jira_link, details, slack_channel, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO tasks (id, title, requestor, status, priority, eta, due_date, start_date, area, total_effort, task_type, prd_link, jira_link, details, slack_channel, plan_link, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, title.trim(), requestor.trim(),
     status || 'Not Started', priority || 'P1',
     eta || null, due_date || null, start_date || null,
     area ? area.trim() : null, total_effort || null,
-    safeType, prd_link || null, serializeJiraLinks(jira_link), details || null, slack_channel || null,
+    safeType, prd_link || null, serializeJiraLinks(jira_link), details || null, slack_channel || null, plan_link || null,
     now, now
   );
 
@@ -306,7 +307,7 @@ app.put('/api/tasks/:id', (req, res) => {
   const existing = db.prepare('SELECT * FROM tasks WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Task not found' });
 
-  const { title, requestor, status, priority, eta, due_date, start_date, area, total_effort, assignees, task_type, prd_link, jira_link, details, slack_channel } = req.body;
+  const { title, requestor, status, priority, eta, due_date, start_date, area, total_effort, assignees, task_type, prd_link, jira_link, details, slack_channel, plan_link } = req.body;
 
   if (assignees !== undefined) {
     if (!Array.isArray(assignees)) {
@@ -346,6 +347,7 @@ app.put('/api/tasks/:id', (req, res) => {
       jira_link    = ?,
       slack_channel = ?,
       details      = ?,
+      plan_link    = ?,
       updated_at   = ?
     WHERE id = ?
   `).run(
@@ -363,6 +365,7 @@ app.put('/api/tasks/:id', (req, res) => {
     jira_link    !== undefined ? serializeJiraLinks(jira_link) : existing.jira_link,
     slack_channel !== undefined ? (slack_channel || null) : existing.slack_channel,
     details      !== undefined ? (details   || null) : existing.details,
+    plan_link    !== undefined ? (plan_link || null) : existing.plan_link,
     now,
     req.params.id
   );
